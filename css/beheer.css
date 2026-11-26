@@ -205,3 +205,5 @@ table.data tr.gemarkeerd td:nth-child(1), table.data tr.gemarkeerd td:nth-child(
 .bloklijst li.ok .ic { color: var(--groen-d); }
 .bloklijst li.nee .ic { color: var(--kortrijk-rood); }
 .locs code { font-family: inherit; font-weight: 400; color: var(--grijs); }
+
+.opslag, .menu { grid-template-columns: minmax(0, 1fr); }

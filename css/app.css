@@ -76,7 +76,7 @@ button { cursor: pointer; }
 .stap.nodig .stapsam { color: #f3bf41; }
 .pijl { color: var(--zij-zacht); transition: transform .2s; }
 .stap.open .pijl { transform: rotate(180deg); }
-.stapinhoud { padding: 2px 14px 14px; display: grid; gap: 4px; min-width: 0; }
+.stapinhoud { padding: 2px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 .stap, .stappen { min-width: 0; }
 
 .veldlabel { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--zij-zacht); margin: 12px 0 6px; font-weight: 600; }
@@ -87,7 +87,7 @@ button { cursor: pointer; }
 .waarschuwing .ic { width: 16px; height: 16px; margin-top: 1px; }
 .waarschuwing.licht { background: #fff6da; color: #6b4e00; }
 
-.pillen, .tegels { display: flex; flex-wrap: wrap; gap: 6px; }
+.pillen, .tegels { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 .pil, .tegel { position: relative; cursor: pointer; }
 .pil input, .tegel input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
 .pil { max-width: 100%; }
@@ -95,7 +95,7 @@ button { cursor: pointer; }
 .pil:hover span { background: #454542; }
 .pil.aan span { background: #ffffff; color: var(--kortrijk-zwart); font-weight: 700; }
 .pil:focus-within span, .tegel:focus-within { outline: 3px solid #ffffff; outline-offset: 2px; }
-.tegels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tegels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .tegel { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: var(--r); background: var(--zij-veld); font-weight: 600; font-size: .9rem; transition: background .12s; }
 .tegel .ic { width: 30px; height: 30px; color: var(--zij-zacht); }
 .tegel.aan { background: #ffffff; color: var(--kortrijk-zwart); }
@@ -306,3 +306,11 @@ button { cursor: pointer; }
   .week .les { animation: lesIn .18s ease-out; }
   @keyframes lesIn { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* Safari: rasters in de zijbalk nooit breder dan de zijbalk */
+.stappen, .beschik, .vinkjes, .weetje, .stapinhoud { grid-template-columns: minmax(0, 1fr); }
+
+/* Naam in de zijbalk: Exo 2 Bold, twee regels */
+.naam { margin: 0; display: flex; flex-direction: column; font-weight: 700; font-size: 1.35rem; line-height: 1.1; color: #fff; letter-spacing: .005em; }
+.merk { align-items: flex-start; }
+.merk .aanmelden { margin-top: 2px; }

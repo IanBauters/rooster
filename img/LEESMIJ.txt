@@ -1,8 +1,0 @@
-Zet hier het officiële logo van Stad Kortrijk:
-
-  logo-kortrijk-liggend-wit.svg   (secundaire liggende versie, wit)
-
-De witte versie omdat de zijbalk donker is. Het logo staat in de huisstijlgids
-(SharePoint CSExtranet > Huisstijl Kortrijk) of op www.kortrijk.be/huisstijl.
-Zolang het bestand ontbreekt, toont de site de tekst "Stad Kortrijk".
-Het logo nooit hertekenen, vervormen of van kleur veranderen (huisstijlhandboek p. 15).

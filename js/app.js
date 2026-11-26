@@ -370,7 +370,7 @@
     return [
       { id: "wie", titel: t("stap_wie"), samenvatting: S.traject === "jongeren" ? t("jongeren") : t("volwassenen"), klaar: true },
       { id: "graad", titel: t("stap_graad"), samenvatting: g.naam + (S.lj === "Prelude" ? "" : " · " + S.lj), klaar: true },
-      { id: "wat", titel: t("stap_wat"), samenvatting: [richtingen().length > 1 ? r.naam : "", instrNaam()].filter(Boolean).join(" · ") || (io ? t("kies_instrument") : r.naam), klaar: !instrumentNodig(), nodig: instrumentNodig() },
+      { id: "wat", titel: t("stap_wat"), samenvatting: instrumentNodig() ? [richtingen().length > 1 ? r.naam : "", t("nog_instrument")].filter(Boolean).join(" · ") : ([richtingen().length > 1 ? r.naam : "", instrNaam()].filter(Boolean).join(" · ") || r.naam), klaar: !instrumentNodig(), nodig: instrumentNodig() },
       { id: "waar", titel: t("stap_locaties"), samenvatting: S.locaties.length === Object.keys(D.LOCATIES).length ? t("alle_locaties") : S.locaties.map(locNaam).join(", ") || "—", klaar: S.locaties.length > 0 },
       { id: "wanneer", titel: t("stap_wanneer"), samenvatting: dagenAan || "—", klaar: true }
     ];

@@ -83,12 +83,9 @@ gaat het wachtwoord onversleuteld over het netwerk.
 
 ## 5. Huisstijl Kortrijk
 Volgens het huisstijlhandboek (versie juni 2021) is het Conservatorium een stadsdienst.
-- **Logo:** het hoofdlogo van Stad Kortrijk, geen sublogo. De naam
-  "Conservatorium" staat als label in Exo 2 naast het logo, zoals bij De Warande en Bib Kortrijk.
-  Op het web: de liggende (secundaire) versie, hier wit op de donkere zijbalk.
-  **Zet het officiële logobestand in `img/logo-kortrijk-liggend-wit.svg`** (zie `img/LEESMIJ.txt`).
+- **Naam:** "Conservatorium Kortrijk" in Exo 2 Bold, op twee regels, bovenaan de zijbalk.
 - **Kleuren:**
-  - rood `#e30613` (Pantone 485) enkel voor titels en het dienstlabel (knoppen en keuzes zijn neutraal: wit op de zijbalk, donkergrijs op de witte pagina);
+  - rood `#e30613` (Pantone 485) enkel voor titels (knoppen en keuzes zijn neutraal: wit op de zijbalk, donkergrijs op de witte pagina);
   - donkergrijs `#394346` voor tekst;
   - zwart `#1d1d1b` voor de zijbalk;
   - de lesvlakken zijn 25%-gradaties van secundaire kleuren.

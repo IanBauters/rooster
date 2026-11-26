@@ -63,17 +63,17 @@ button { cursor: pointer; }
 .stappen { display: grid; gap: 8px; }
 .stap { background: var(--zij-kaart); border-radius: var(--r); border: 1px solid transparent; transition: background .15s, border-color .15s; }
 .stap.open { background: var(--zij-kaart2); border-color: rgba(255,255,255,.18); }
-.stap.nodig:not(.open) { border-color: #f3bf41; }
+
 .stapkop { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 12px 14px; text-align: left; color: var(--zij-tekst); }
 .nr { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; font-weight: 700; background: var(--zij-veld); color: var(--zij-tekst); flex: none; }
 .nr.klaar { background: #ffffff; color: var(--kortrijk-zwart); }
 .stap.open .nr { background: var(--wit); color: var(--kortrijk-zwart); }
-.stap.nodig .nr { background: #f3bf41; color: var(--kortrijk-zwart); }
+.stap.nodig:not(.open) .nr { background: transparent; color: var(--zij-tekst); box-shadow: inset 0 0 0 2px #8a8a84; }
 .nr .ic { width: 16px; height: 16px; stroke-width: 3; }
 .stapteksten { display: grid; min-width: 0; flex: 1; }
 .staptitel { font-weight: 650; font-size: .95rem; }
 .stapsam { font-size: .8rem; color: var(--zij-zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stap.nodig .stapsam { color: #f3bf41; }
+
 .pijl { color: var(--zij-zacht); transition: transform .2s; }
 .stap.open .pijl { transform: rotate(180deg); }
 .stapinhoud { padding: 2px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }

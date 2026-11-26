@@ -371,8 +371,8 @@
       { id: "wie", titel: t("stap_wie"), samenvatting: S.traject === "jongeren" ? t("jongeren") : t("volwassenen"), klaar: true },
       { id: "graad", titel: t("stap_graad"), samenvatting: g.naam + (S.lj === "Prelude" ? "" : " · " + S.lj), klaar: true },
       { id: "wat", titel: t("stap_wat"), samenvatting: instrumentNodig() ? [richtingen().length > 1 ? r.naam : "", t("nog_instrument")].filter(Boolean).join(" · ") : ([richtingen().length > 1 ? r.naam : "", instrNaam()].filter(Boolean).join(" · ") || r.naam), klaar: !instrumentNodig(), nodig: instrumentNodig() },
-      { id: "waar", titel: t("stap_locaties"), samenvatting: S.locaties.length === Object.keys(D.LOCATIES).length ? t("alle_locaties") : S.locaties.map(locNaam).join(", ") || "—", klaar: S.locaties.length > 0 },
-      { id: "wanneer", titel: t("stap_wanneer"), samenvatting: dagenAan || "—", klaar: true }
+      { id: "wanneer", titel: t("stap_wanneer"), samenvatting: dagenAan || "—", klaar: true },
+      { id: "waar", titel: t("stap_locaties"), samenvatting: S.locaties.length === Object.keys(D.LOCATIES).length ? t("alle_locaties") : S.locaties.map(locNaam).join(", ") || "—", klaar: S.locaties.length > 0 }
     ];
   }
 
@@ -594,8 +594,8 @@
   function legeStaat() {
     let titel = t("leeg_titel"), tekst = t("leeg_tekst"), stap = 0;
     if (instrumentNodig()) { titel = t("leeg_instrument_titel"); tekst = t("leeg_instrument_tekst"); stap = 2; }
-    else if (!S.locaties.length) { titel = t("leeg_locatie_titel"); tekst = t("leeg_locatie_tekst"); stap = 3; }
-    else if (klaarVoorPlanning() && !laatsteVoorstellen.length) { titel = t("geen_voorstellen_titel"); tekst = t("geen_voorstellen"); stap = 4; }
+    else if (!S.locaties.length) { titel = t("leeg_locatie_titel"); tekst = t("leeg_locatie_tekst"); stap = 4; }
+    else if (klaarVoorPlanning() && !laatsteVoorstellen.length) { titel = t("geen_voorstellen_titel"); tekst = t("geen_voorstellen"); stap = 3; }
     return `<div class="leeg"><div class="leegkaart">${ic("noot", "groot")}<h3>${esc(titel)}</h3><p>${esc(tekst)}</p><button type="button" class="naarstap" data-stap="${stap}">${t("naar_stap")} ${stap + 1} ${ic("rechts")}</button></div></div>`;
   }
 

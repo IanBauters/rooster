@@ -8,7 +8,7 @@ Twee delen:
   matches zie je meteen.
 
 ## 1. Publieke site
-- Links staan 5 stappen: voor wie, welk jaar, wat, waar, wanneer.
+- Links staan 5 stappen: voor wie, welk jaar, wat, wanneer, waar.
 - Zodra het instrument gekozen is, toont de site het beste weekrooster. Met de pijltjes
   blader je door de andere voorstellen. Klik op een les om een ander moment te kiezen.
 - **Instrumentles = één blok.** Het rooster toont de volledige periode waarin de

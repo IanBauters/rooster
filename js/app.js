@@ -337,7 +337,7 @@
   const avatar = (n) => `<span class="avatar" style="background:${avatarKleur(n)}">${esc(initialen(n))}</span>`;
 
   // ---------- UI-toestand ----------
-  const U = { stap: 0, weergave: window.matchMedia("(max-width: 760px)").matches ? "lijst" : "week", eigen: false, pop: null };
+  const U = { stap: 0, bezocht: new Set([0]), weergave: window.matchMedia("(max-width: 760px)").matches ? "lijst" : "week", eigen: false, pop: null };
   let laatsteVoorstellen = [];
 
   // Welke opties zijn gekozen, en bij welk onderdeel horen ze?
@@ -477,7 +477,7 @@
       const open = U.stap === i;
       return `<section class="stap ${open ? "open" : ""} ${s.nodig ? "nodig" : ""}" data-i="${i}">
         <button type="button" class="stapkop" aria-expanded="${open}" aria-controls="stap-${s.id}">
-          <span class="nr ${s.klaar ? "klaar" : ""}">${s.klaar && !open ? ic("vink") : i + 1}</span>
+          <span class="nr ${s.klaar && U.bezocht.has(i) ? "klaar" : ""}">${s.klaar && U.bezocht.has(i) && !open ? ic("vink") + `<span class="sr">${t("klaar")}</span>` : i + 1}</span>
           <span class="stapteksten"><span class="staptitel">${esc(s.titel)}</span><span class="stapsam">${esc(s.samenvatting)}</span></span>
           ${ic("neer", "pijl")}
         </button>
@@ -492,10 +492,10 @@
     const el = $("#stappen");
     el.addEventListener("click", (e) => {
       const kop = e.target.closest(".stapkop");
-      if (kop) { const i = +kop.parentElement.dataset.i; U.stap = U.stap === i ? -1 : i; renderStappen(); return; }
+      if (kop) { const i = +kop.parentElement.dataset.i; U.stap = U.stap === i ? -1 : i; if (U.stap >= 0) U.bezocht.add(U.stap); renderStappen(); return; }
       const v = e.target.closest(".volgende");
       if (v) {
-        U.stap = +v.dataset.naar; renderStappenInhoud();
+        U.stap = +v.dataset.naar; if (U.stap >= 0) U.bezocht.add(U.stap); renderStappenInhoud();
         const kop = document.querySelector(`.stap[data-i="${U.stap}"] .stapkop`) || $("#hoofd h2");
         if (kop) kop.focus();
         if (U.stap === -1 && window.matchMedia("(max-width: 760px)").matches) $("#hoofd").scrollIntoView({ behavior: "smooth" });
@@ -764,7 +764,7 @@
     $("#kalender").addEventListener("scroll", (e) => { $("#daghoofden").scrollLeft = e.target.scrollLeft; if (U.pop && !window.matchMedia("(max-width: 760px)").matches) sluitPop(); }, { passive: true });
     $("#kalender").addEventListener("click", (e) => {
       const ns = e.target.closest(".naarstap");
-      if (ns) { U.stap = +ns.dataset.stap; renderStappen(); const st = document.querySelector(`.stap[data-i="${U.stap}"]`); if (st) { st.scrollIntoView({ behavior: "smooth", block: "nearest" }); const f = st.querySelector("input, select"); if (f) f.focus({ preventScroll: true }); } return; }
+      if (ns) { U.stap = +ns.dataset.stap; U.bezocht.add(U.stap); renderStappen(); const st = document.querySelector(`.stap[data-i="${U.stap}"]`); if (st) { st.scrollIntoView({ behavior: "smooth", block: "nearest" }); const f = st.querySelector("input, select"); if (f) f.focus({ preventScroll: true }); } return; }
       const k = e.target.closest(".les");
       if (!k) return;
       if (U.pop === k.dataset.optie) { sluitPop(); return; }
@@ -841,7 +841,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     const hadLink = location.hash.length > 3;
     laad();
-    if (hadLink) { U.stap = -1; if (Object.keys(S.keuzes).length) U.eigen = true; }
+    if (hadLink) { U.stap = -1; [0, 1, 2, 3, 4].forEach((i) => U.bezocht.add(i)); if (Object.keys(S.keuzes).length) U.eigen = true; }
     bindStappen();
     bindHoofd();
     $("#taalkeuze").addEventListener("click", (e) => { const b = e.target.closest("[data-taal]"); if (b) { taal = b.dataset.taal; renderAlles(); } });

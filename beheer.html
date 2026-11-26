@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roosterwijzer · Beheer</title>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/beheer.css">
+</head>
+<body class="beheer">
+  <div class="app">
+    <aside class="zijbalk" aria-label="Menu">
+      <div class="merk">
+        <img class="stadslogo" src="img/logo-kortrijk-liggend-wit.svg" alt="Stad Kortrijk" onerror="this.outerHTML='<span class=&quot;stadslogo-tekst&quot;>Stad Kortrijk</span>'">
+        <div class="merktitel"><span class="dienstlabel">Conservatorium</span></div>
+        <div class="merktitel"><h1>Roosterwijzer</h1><p>Beheer</p></div>
+      </div>
+      <a class="terugknop" href="index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Naar de publieke site</a>
+
+      <div id="opslag" class="opslag"></div>
+
+      <nav id="menu" class="menu"></nav>
+
+      <div class="weetje">
+        <p class="weetjetitel">Hoe werkt het?</p>
+        <p>Pas de lessen aan in de tabellen. Problemen zoals overlappingen en slechte matches verschijnen meteen onder <b>Overzicht</b>. Klik op een probleem om naar de les te springen.</p>
+      </div>
+    </aside>
+
+    <main class="hoofd" id="hoofd">
+      <div id="inhoud"></div>
+    </main>
+  </div>
+
+  <input type="file" id="importbestand" accept=".json,.js,application/json,text/javascript" hidden>
+
+  <script src="data/rooster.js"></script>
+  <script src="data/leerplan.js"></script>
+  <script src="js/formaat.js"></script>
+  <script src="js/beheer.js"></script>
+</body>
+</html>

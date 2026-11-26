@@ -448,7 +448,30 @@
     return [...set.entries()].map(([n, l]) => [n, [...l].join(", ")]).sort((a, b) => a[0].localeCompare(b[0]));
   }
 
+  // Onthoudt welk veld de focus had, zodat die na het hertekenen terugkomt (toetsenbord, schermlezer)
+  function focusSleutel() {
+    const a = document.activeElement;
+    if (!a || !a.closest || !a.closest("#stappen")) return null;
+    if (a.name && a.type === "radio" || a.type === "checkbox") return a.name ? `input[name="${a.name}"][value="${CSS.escape(a.value)}"]` : null;
+    if (a.id) return "#" + CSS.escape(a.id);
+    if (a.dataset.dag) return `.${[...a.classList][0]}[data-dag="${a.dataset.dag}"]`;
+    if (a.classList.contains("stapkop")) return `.stap[data-i="${a.parentElement.dataset.i}"] .stapkop`;
+    if (a.classList.contains("volgende")) return ".volgende";
+    return null;
+  }
+  function herstelFocus(sleutel) {
+    if (!sleutel) return;
+    const el = document.querySelector(sleutel);
+    if (el) el.focus({ preventScroll: false });
+  }
+
   function renderStappen() {
+    const sleutel = focusSleutel();
+    renderStappenInhoud();
+    herstelFocus(sleutel);
+  }
+
+  function renderStappenInhoud() {
     const st = stappen();
     $("#stappen").innerHTML = st.map((s, i) => {
       const open = U.stap === i;
@@ -472,7 +495,9 @@
       if (kop) { const i = +kop.parentElement.dataset.i; U.stap = U.stap === i ? -1 : i; renderStappen(); return; }
       const v = e.target.closest(".volgende");
       if (v) {
-        U.stap = +v.dataset.naar; renderStappen();
+        U.stap = +v.dataset.naar; renderStappenInhoud();
+        const kop = document.querySelector(`.stap[data-i="${U.stap}"] .stapkop`) || $("#hoofd h2");
+        if (kop) kop.focus();
         if (U.stap === -1 && window.matchMedia("(max-width: 760px)").matches) $("#hoofd").scrollIntoView({ behavior: "smooth" });
       }
     });
@@ -496,8 +521,6 @@
       else if (x.classList.contains("btot")) { if (x.value) S.beschikbaar[x.dataset.dag].tot = x.value; }
       if (opnieuw) { S.keuzes = {}; U.eigen = false; S.gekozenVoorstel = -1; }
       // Na het kiezen van een instrument meteen naar de volgende stap
-      if (x.name === "instrument" && S.instrument && leerkrachtenVoorInstrument().length <= 1) U.stap = 3;
-      if (x.name === "traject") U.stap = 1;
       renderStappen();
       renderHoofd(opnieuw);
     });
@@ -646,7 +669,14 @@
   }
 
   // ---------- detailvenster (klik op een les) ----------
-  function sluitPop() { const p = $("#pop"); if (p) { p.hidden = true; p.innerHTML = ""; } U.pop = null; document.querySelectorAll(".les.actief").forEach((x) => x.classList.remove("actief")); }
+  function sluitPop(terugFocus) {
+    const p = $("#pop");
+    const hadFocus = p && p.contains(document.activeElement);
+    if (p) { p.hidden = true; p.innerHTML = ""; }
+    U.pop = null; document.querySelectorAll(".les.actief").forEach((x) => x.classList.remove("actief"));
+    // Focus terug naar de les waarvan het venster kwam
+    if ((terugFocus || hadFocus) && U.popTerug) { const k = document.querySelector(`.les[data-optie="${CSS.escape(U.popTerug)}"]`); if (k) k.focus(); }
+  }
 
   function openPop(kaart) {
     const optieId = kaart.dataset.optie, dag = kaart.dataset.dag;
@@ -679,7 +709,7 @@
     }
 
     const pop = $("#pop");
-    pop.innerHTML = `<div class="pophoofd"><h3>${esc(it.vak)}</h3><button type="button" class="sluit" aria-label="${t("sluiten")}">${ic("kruis")}</button></div>
+    pop.innerHTML = `<div class="pophoofd"><h3 id="pop-titel" tabindex="-1">${esc(it.vak)}</h3><button type="button" class="sluit" aria-label="${t("sluiten")}">${ic("kruis")}</button></div>
       <ul class="popinfo">
         <li>${ic("kalender")}<span>${t(dag)}${optie.sessies.length > 1 ? ` <small>(${t("samen_met")} ${optie.sessies.filter((s) => s.dag !== dag).map((s) => t(s.dag).toLowerCase()).join(", ")})</small>` : ""}</span></li>
         <li>${ic("klok")}<span>${it.blok ? `${fmt(it.van)} – ${fmt(it.tot)}<small><b>${t("blok_titel")}</b> ${t("blok_uitleg")}</small>` : `${fmt(it.start)} – ${fmt(it.eind)}`}</span></li>
@@ -691,6 +721,9 @@
       ${alt}
       ${ond.id === "extra" ? `<button type="button" class="verwijder" data-extra="${optieId}">${t("verwijderen")}</button>` : ""}`;
     pop.hidden = false;
+    pop.setAttribute("aria-labelledby", "pop-titel");
+    U.popTerug = optieId;
+    setTimeout(() => { const kopje = $("#pop-titel"); if (kopje) kopje.focus(); }, 0);
 
     // Plaatsen naast de kaart (op gsm: onderaan als blad)
     if (window.matchMedia("(max-width: 760px)").matches) { pop.style.left = ""; pop.style.top = ""; return; }
@@ -711,14 +744,14 @@
       sluitPop(); openPop(k);
     });
     $("#pop").addEventListener("click", (e) => {
-      if (e.target.closest(".sluit")) { sluitPop(); return; }
+      if (e.target.closest(".sluit")) { sluitPop(true); return; }
       const a = e.target.closest(".alt");
-      if (a) { S.keuzes[a.dataset.ond] = a.dataset.id; U.eigen = true; renderHoofd(false); return; }
+      if (a) { S.keuzes[a.dataset.ond] = a.dataset.id; U.eigen = true; U.popTerug = a.dataset.id; renderHoofd(false); const k = document.querySelector(`.les[data-optie="${CSS.escape(a.dataset.id)}"]`); if (k) k.focus(); return; }
       if (e.target.closest(".meer")) { $("#pop").querySelectorAll(".alt[hidden]").forEach((x) => (x.hidden = false)); e.target.closest(".meer").remove(); return; }
       const v = e.target.closest(".verwijder");
       if (v) { S.extra = S.extra.filter((x) => x !== v.dataset.extra); renderStappen(); renderHoofd(false); }
     });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") sluitPop(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && U.pop) sluitPop(true); });
     document.addEventListener("click", (e) => { if (U.pop && !e.target.closest("#pop") && !e.target.closest(".les")) sluitPop(); });
     let rt; window.addEventListener("resize", () => { sluitPop(); clearTimeout(rt); rt = setTimeout(() => renderHoofd(false), 150); });
     $("#vprev").addEventListener("click", () => { pasVoorstelToe(U.eigen ? Math.max(S.gekozenVoorstel, 0) : S.gekozenVoorstel - 1); renderHoofd(false); });

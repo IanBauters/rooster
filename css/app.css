@@ -102,14 +102,14 @@ button { cursor: pointer; }
 .tegel.aan .ic { color: var(--kortrijk-zwart); }
 
 .select { position: relative; }
-.select select { appearance: none; width: 100%; background: var(--zij-veld); border: 0; border-radius: var(--r-klein); padding: 10px 36px 10px 12px; color: var(--zij-tekst); font-size: .88rem; }
+.select select { appearance: none; width: 100%; background: var(--zij-veld); border: 1px solid #8a8a84; border-radius: var(--r-klein); padding: 10px 36px 10px 12px; color: var(--zij-tekst); font-size: .88rem; }
 .select .ic { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--zij-zacht); }
 
 .vinkjes { display: grid; gap: 4px; }
 .vinkje { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-klein); background: var(--zij-kaart2); cursor: pointer; font-size: .86rem; }
 .vinkje input { position: absolute; opacity: 0; }
 .vinkje small { display: block; color: var(--zij-zacht); font-size: .75rem; }
-.vinkje .box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #6a6a66; display: grid; place-items: center; flex: none; margin-top: 1px; }
+.vinkje .box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #8a8a84; display: grid; place-items: center; flex: none; margin-top: 1px; }
 .vinkje .box .ic { width: 13px; height: 13px; stroke-width: 3; opacity: 0; }
 .vinkje input:checked + .box { background: #ffffff; border-color: #ffffff; color: var(--kortrijk-zwart); }
 .vinkje input:checked + .box .ic { opacity: 1; }
@@ -120,7 +120,7 @@ button { cursor: pointer; }
 .schakel { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: .86rem; position: relative; min-width: 0; }
 .schakel > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .schakel input { position: absolute; opacity: 0; }
-.schakel .knop { width: 34px; height: 20px; border-radius: 999px; background: #5a5a56; position: relative; transition: background .15s; flex: none; }
+.schakel .knop { width: 34px; height: 20px; border-radius: 999px; background: #8a8a84; position: relative; transition: background .15s; flex: none; }
 .schakel .knop::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--wit); transition: transform .15s; }
 .schakel input:checked + .knop { background: #ffffff; }
 .schakel input:checked + .knop::after { background: var(--kortrijk-zwart); }
@@ -128,7 +128,7 @@ button { cursor: pointer; }
 .schakel input:focus-visible + .knop { outline: 3px solid #ffffff; outline-offset: 2px; }
 .uren { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .uren i { color: var(--zij-zacht); font-style: normal; }
-.uren input { width: 4.9rem; min-width: 0; max-width: 4.9rem; box-sizing: border-box; background: #454542; border: 0; border-radius: 8px; padding: 5px 4px; color: var(--zij-tekst); color-scheme: dark; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.uren input { width: 4.9rem; min-width: 0; max-width: 4.9rem; box-sizing: border-box; background: #454542; border: 1px solid #8a8a84; border-radius: 8px; padding: 5px 4px; color: var(--zij-tekst); color-scheme: dark; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .uren input::-webkit-datetime-edit { padding: 0; }
 .uren input::-webkit-calendar-picker-indicator { display: none; }
 .brij.uit { opacity: .5; }
@@ -142,7 +142,7 @@ button { cursor: pointer; }
 .weetje a { color: inherit; }
 
 /* ---------------- Hoofdvenster ---------------- */
-.hoofd { background: var(--wit); padding: 24px 32px 24px; min-width: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.hoofd { position: relative; background: var(--wit); padding: 24px 32px 24px; min-width: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .hoofd > * { min-width: 0; }
 .kalenderwrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .kalender { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -296,3 +296,8 @@ button { cursor: pointer; }
 .merktitel { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .merktitel h1 { font-size: 1.15rem; font-weight: 700; }
 .merktitel p { font-size: .8rem; color: var(--zij-zacht); }
+
+/* Toegankelijkheid: focusrand op de donkere zijbalk in wit (contrast > 3:1) */
+.zijbalk :focus-visible { outline-color: #ffffff; }
+#hoofd h2:focus, #pop-titel:focus { outline: none; }
+#hoofd h2:focus-visible, #pop-titel:focus-visible { outline: 3px solid #0065b0; outline-offset: 2px; }

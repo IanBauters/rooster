@@ -391,19 +391,59 @@
     } catch (e) { /* geen server */ }
   }
 
+  function waaromNiet(gr, b, stijl, k) {
+    const zelfdeDag = gr.sessies.filter((x) => x.dag === b.dag);
+    const raak = zelfdeDag.find((x) => x.van < b.tot && x.tot > b.van);
+    if (+V.matrixLj[0] === 3 && pastSamen(gr.sessies, [b])) return "geen passend ensemble ernaast";
+    if (raak && raak.van <= b.van && raak.tot >= b.tot) return `valt volledig samen met ${raak.vak} (${fmt(raak.van)}–${fmt(raak.tot)})`;
+    if (raak) return `botst met ${raak.vak} (${fmt(raak.van)}–${fmt(raak.tot)}) en er blijft geen uur over`;
+    const dichtbij = zelfdeDag.find((x) => x.loc !== b.loc);
+    if (dichtbij) return `te weinig tijd om van ${locNaam(dichtbij.loc)} naar ${locNaam(b.loc)} te gaan (±${reis(dichtbij.loc, b.loc)} min)`;
+    return "geen vrij uur binnen het blok";
+  }
+
   function matrixWeergave() {
     const m = matrix(V.matrixLj, V.matrixStijl);
-    let h = kop("Matchmatrix", "Per groep en instrument: hoeveel instrumentblokken een leerling kan combineren met die groep (inclusief reistijd" + (+V.matrixLj[0] === 3 ? " en een passend ensemble" : "") + "). <b>0</b> = de leerling kan dat instrument niet volgen in die groep.");
+    const g3 = +V.matrixLj[0] === 3;
+    let h = kop("Matchmatrix", "");
+    h += `<div class="uitlegkaart">
+      <p><b>Vraag die de matrix beantwoordt:</b> kan een leerling uit deze groep dit instrument volgen, zonder dat de lessen botsen?</p>
+      <ul>
+        <li><b>Rijen</b> = de groepen van het gekozen leerjaar (${g3 ? "Muzieklab" : "MCV, met al hun lesmomenten"}).</li>
+        <li><b>Kolommen</b> = de instrumenten.</li>
+        <li><b>Getal</b> = aan hoeveel aanwezigheidsblokken van een instrumentleerkracht die leerling nog een lesuur kan krijgen naast de groepsles${g3 ? " én een passend ensemble" : ""}. Reistijd tussen locaties telt mee.</li>
+      </ul>
+      <p><b>Voorbeeld:</b> staat er 3 bij groep A en Piano, dan zijn er 3 pianoblokken waarin een leerling van groep A nog een uur kan krijgen.</p>
+      <p class="kleuren"><span><i class="c0"></i><b>0</b> geen enkele mogelijkheid: verschuif de groep of voeg een instrumentblok toe</span>
+        <span><i class="c1"></i><b>1</b> maar één mogelijkheid: loopt snel vol</span>
+        <span><i class="c2"></i><b>2+</b> genoeg keuze</span>
+        <span><i class="cleeg">–</i> instrument heeft geen blokken</span></p>
+      <p>Klik op een cel om te zien welke blokken passen en waarom de andere niet.</p>
+    </div>`;
     h += `<div class="matrixfilters">
       <label>Leerjaar <select id="mlj">${["2.1", "2.2", "2.3", "2.4", "3.1", "3.2", "3.3"].map((x) => `<option ${x === V.matrixLj ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-      <label>Instrumenten <select id="mstijl"><option value="klassiek" ${V.matrixStijl === "klassiek" ? "selected" : ""}>Klassiek</option><option value="jpr" ${V.matrixStijl === "jpr" ? "selected" : ""}>Jazz-Pop-Rock</option></select></label>
-      <span class="legende"><i class="c0"></i> 0 <i class="c1"></i> 1 <i class="c2"></i> 2 of meer</span></div>`;
+      <label>Instrumenten <select id="mstijl"><option value="klassiek" ${V.matrixStijl === "klassiek" ? "selected" : ""}>Klassiek</option><option value="jpr" ${V.matrixStijl === "jpr" ? "selected" : ""}>Jazz-Pop-Rock</option></select></label></div>`;
     if (!m.groepen.length) return h + `<p class="uitleg">Geen groepen voor dit leerjaar.</p>`;
     h += `<div class="matrixwrap" tabindex="0" role="region" aria-label="Matchmatrix"><table class="matrix"><caption class="sr">Aantal combineerbare instrumentblokken per groep (rijen) en instrument (kolommen)</caption><thead><tr><th scope="col">Groep</th>` +
       m.instr.map(([, d]) => `<th scope="col"><span>${esc(d.naam.replace(/ \(.*\)$/, ""))}</span></th>`).join("") + `</tr></thead><tbody>` +
-      m.groepen.map((g, r) => `<tr><th scope="row"><button type="button" class="link" data-ref='${esc(JSON.stringify(g.refs[0]))}'>${esc(g.naam)}</button><small>${g.sessies.map((s) => `${s.dag} ${fmt(s.van)}`).join(" + ")}</small></th>` +
-        m.cellen[r].map((c, k) => `<td class="${!c.totaal ? "leeg" : c.n === 0 ? "c0" : c.n === 1 ? "c1" : "c2"}" title="${esc(m.instr[k][1].naam)}: ${c.n} van ${c.totaal} blokken">${c.totaal ? c.n : "–"}</td>`).join("") + `</tr>`).join("") +
+      m.groepen.map((g, r) => `<tr><th scope="row"><button type="button" class="link" data-ref='${esc(JSON.stringify(g.refs[0]))}'>${esc(g.naam)}</button><small>${g.sessies.map((x) => `${x.dag} ${fmt(x.van)}`).join(" + ")}</small></th>` +
+        m.cellen[r].map((c, k) => {
+          const kl = !c.totaal ? "leeg" : c.n === 0 ? "c0" : c.n === 1 ? "c1" : "c2";
+          const gekozen = V.matrixCel && V.matrixCel[0] === r && V.matrixCel[1] === k;
+          return `<td class="${kl}">${c.totaal ? `<button type="button" class="celknop ${gekozen ? "aan" : ""}" data-cel="${r},${k}" aria-pressed="${gekozen}" aria-label="${esc(g.naam)}, ${esc(m.instr[k][1].naam)}: ${c.n} van ${c.totaal} blokken passen">${c.n}</button>` : "–"}</td>`;
+        }).join("") + `</tr>`).join("") +
       `</tbody></table></div>`;
+    // Detail van de gekozen cel
+    if (V.matrixCel && m.groepen[V.matrixCel[0]] && m.instr[V.matrixCel[1]]) {
+      const gr = m.groepen[V.matrixCel[0]], [k, def] = m.instr[V.matrixCel[1]];
+      const blokken = instrumentBlokken(V.matrixStijl, k);
+      const ens = g3 ? ensembles(V.matrixStijl, 3, k) : [];
+      const past = (b) => g3 ? ens.some((e) => pastSamen(e.blok ? gr.sessies : [...gr.sessies, e], e.blok ? [e, b] : [b])) : pastSamen(gr.sessies, [b]);
+      h += `<section class="celdetail" aria-live="polite"><h3>${esc(gr.naam)} × ${esc(def.naam)}</h3>
+        <p class="uitleg">Lessen van de groep: ${gr.sessies.map((x) => `${DAGNAAM[x.dag]} ${fmt(x.van)}–${fmt(x.tot)} (${esc(locNaam(x.loc))})`).join(" en ")}</p><ul class="bloklijst">` +
+        blokken.map((b) => { const ok = past(b); return `<li class="${ok ? "ok" : "nee"}">${ic(ok ? "ok" : "fout")}<span><b>${DAGNAAM[b.dag]} ${fmt(b.van)}–${fmt(b.tot)}</b> · ${esc(locNaam(b.loc))} · ${esc(b.lkr)}<small>${ok ? "past" : esc(waaromNiet(gr, b, V.matrixStijl, k))}</small></span><button type="button" class="link" data-ref='${esc(JSON.stringify(b.ref))}'>Bewerken</button></li>`; }).join("") +
+        `</ul></section>`;
+    }
     return h;
   }
 
@@ -509,12 +549,16 @@
   function locatiesWeergave() {
     const ids = locIds();
     let h = kop("Locaties en reistijd", "Geschatte verplaatsingstijd in minuten tussen twee locaties. Wordt gebruikt om te controleren of leerlingen en leerkrachten op tijd kunnen zijn.");
-    h += `<div class="locs">` + ids.map((id) => `<label>${esc(id)} <input type="text" data-locnaam="${id}" value="${esc(locNaam(id))}" aria-label="Naam van locatie ${esc(id)}"></label>`).join("") + `</div>`;
+    h += `<h3 class="subkop">Namen van de locaties</h3><p class="uitleg">De code (grijs) gebruikt het rooster intern; de naam zien leerlingen.</p><div class="locs">` + ids.map((id) => `<label>Naam van locatie <code>${esc(id)}</code><input type="text" data-locnaam="${id}" value="${esc(locNaam(id))}" aria-label="Naam van locatie ${esc(id)}"></label>`).join("") + `</div>`;
     h += `<label class="standaard">Standaard reistijd (als niets is ingevuld) <input type="number" min="0" max="120" id="standaardreis" value="${R.STANDAARD_REISTIJD}"> min</label>`;
-    h += `<div class="matrixwrap" tabindex="0" role="region" aria-label="Reistijden"><table class="matrix reistijd"><caption class="sr">Reistijd in minuten tussen locaties</caption><thead><tr><th scope="col"><span class="sr">Van</span></th>${ids.map((b) => `<th scope="col"><span>${esc(locNaam(b))}</span></th>`).join("")}</tr></thead><tbody>` +
-      ids.map((a, x) => `<tr><th scope="row">${esc(locNaam(a))}</th>` + ids.map((b, y) => y <= x ? `<td class="leeg">${y === x ? "0" : ""}</td>` :
-        `<td><input type="number" min="0" max="120" data-reis="${a}-${b}" value="${R.REISTIJD[a + "-" + b] ?? R.REISTIJD[b + "-" + a] ?? ""}" placeholder="${R.STANDAARD_REISTIJD}" aria-label="Reistijd ${esc(locNaam(a))} naar ${esc(locNaam(b))}"></td>`).join("") + `</tr>`).join("") +
-      `</tbody></table></div>`;
+    h += `<h3 class="subkop">Reistijd tussen twee locaties</h3><p class="uitleg">Leeg laten = standaard reistijd (${R.STANDAARD_REISTIJD} min).</p><div class="reislijst">`;
+    ids.forEach((a, x) => ids.forEach((b, y) => {
+      if (y <= x) return;
+      const w = R.REISTIJD[a + "-" + b] ?? R.REISTIJD[b + "-" + a] ?? "";
+      const id = `reis-${a}-${b}`;
+      h += `<div class="reisrij"><label for="${id}">${esc(locNaam(a))} <span aria-hidden="true">↔</span><span class="sr"> en </span> ${esc(locNaam(b))}</label><span class="reisveld"><input id="${id}" type="number" min="0" max="120" inputmode="numeric" data-reis="${a}-${b}" value="${w}" placeholder="${R.STANDAARD_REISTIJD}"> min</span></div>`;
+    }));
+    h += `</div>`;
     return h;
   }
 
@@ -546,6 +590,8 @@
       if (p) { const pr = PROBLEMEN[+p.dataset.prob]; springNaar(pr.refs.find((r) => COLLECTIES[r.col])); return; }
       const r = e.target.closest("[data-ref]");
       if (r) { springNaar(JSON.parse(r.dataset.ref)); return; }
+      const mc = e.target.closest("[data-cel]");
+      if (mc) { const [r, k] = mc.dataset.cel.split(",").map(Number); V.matrixCel = V.matrixCel && V.matrixCel[0] === r && V.matrixCel[1] === k ? null : [r, k]; render(); const d = $(".celdetail"); if (d) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); const b = document.querySelector(`[data-cel="${r},${k}"]`); if (b) b.focus({ preventScroll: true }); return; }
       const f = e.target.closest("[data-filter]");
       if (f) { V.filter = f.dataset.filter; render(); return; }
       const bk = e.target.closest("[data-backup]");
@@ -576,8 +622,8 @@
     inh.addEventListener("change", (e) => {
       const x = e.target;
       if (x.dataset.col) { zetWaarde(x); return; }
-      if (x.id === "mlj") { V.matrixLj = x.value; render(); }
-      if (x.id === "mstijl") { V.matrixStijl = x.value; render(); }
+      if (x.id === "mlj") { V.matrixLj = x.value; V.matrixCel = null; render(); }
+      if (x.id === "mstijl") { V.matrixStijl = x.value; V.matrixCel = null; render(); }
       if (x.id === "wsoort") { V.weekSoort = x.value; V.weekWaarde = ""; render(); }
       if (x.id === "wwaarde") { V.weekWaarde = x.value; render(); }
       if (x.dataset.locnaam) { R.LOCATIES[x.dataset.locnaam].naam = x.value; wijzig(); }

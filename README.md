@@ -96,14 +96,20 @@ Volgens het huisstijlhandboek (versie juni 2021) is het Conservatorium een stads
   (SIL Open Font License).
 
 ## 6. Toegankelijkheid
-De pagina's zijn gecontroleerd met **axe-core** volgens WCAG 2.1 AA, op 1440, 1024 en
-390 px breed. Er werden geen overtredingen gevonden. Verder:
-- alles werkt met het toetsenbord en elke knop heeft een zichtbare focusrand;
-- Escape sluit het detailvenster;
-- statusmeldingen worden voorgelezen;
-- tabellen hebben een titel en kolomkoppen.
+Gecontroleerd met:
+- **axe-core** (WCAG 2.1 AA) op 1440, 1024 en 390 px breed: geen meldingen.
+- **Toetsenbordtests** (eigen script):
+  - bij het kiezen in de stappen blijft de focus op het gekozen veld;
+  - Enter op een les opent het detailvenster met de focus erin;
+  - Escape sluit het en zet de focus terug op de les.
+- **Contrast van bedieningselementen en focusranden** (WCAG 1.4.11, minimaal 3:1):
+  - focusrand wit op de donkere zijbalk, blauw `#0065b0` op de witte pagina;
+  - schakelaars en invulvelden met een zichtbare rand.
+- **Herschikken op 320 px breed:** geen horizontaal scrollen.
+- **Geen automatische sprong** naar een volgende stap bij het kiezen van een waarde (WCAG 3.2.2).
 
-Na te kijken met echte gebruikers: VoiceOver (Mac/iPhone) en zoomen tot 200 %.
+Nog niet getest met echte hulpmiddelen. Graad dat na met VoiceOver op Mac/iPhone en
+met de zoom van Safari op 200 %. Automatische tests vangen niet alles.
 
 ## 7. Na te kijken met het conservatorium
 1. Instrumentencarrousel: nu enkel als richting in 2.1.

@@ -573,7 +573,8 @@
     // Daghoofden
     $("#daghoofden").innerHTML = DAGEN.map((d) => {
       const n = p && p.dagen[d] ? p.dagen[d].items.length : 0;
-      return `<div class="daghoofd ${n ? "aan" : ""}"><span>${n ? `${n} ${n === 1 ? t("les") : t("lessen")}` : t("vrij")}</span><b>${t(d)}</b></div>`;
+      return (d === "za" ? `<div class="dagtussen" aria-hidden="true"></div>` : "") +
+        `<div class="daghoofd ${n ? "aan" : ""}"><span>${n ? `${n} ${n === 1 ? t("les") : t("lessen")}` : t("vrij")}</span><b>${t(d)}</b></div>`;
     }).join("");
 
     // Inhoud
@@ -581,8 +582,12 @@
     doel.classList.toggle("lijstweergave", U.weergave === "lijst");
     document.querySelectorAll("[data-weergave]").forEach((b) => { const aan = b.dataset.weergave === U.weergave; b.classList.toggle("aan", aan); b.setAttribute("aria-pressed", aan); });
     if (!gekozen.length) { doel.innerHTML = legeStaat(); return; }
+    U.scrollTop = doel.scrollTop;
     doel.innerHTML = U.weergave === "lijst" ? lijst(p) : week(p);
-    doel.scrollTop = 0; doel.scrollLeft = 0; $("#daghoofden").scrollLeft = 0;
+    // Scrollpositie enkel terugzetten als de tijdas verandert
+    const as = U.weergave + ":" + (U.weergave === "week" ? JSON.stringify(tijdas(p)) : "");
+    if (as !== U.laatsteAs) { doel.scrollTop = 0; doel.scrollLeft = 0; $("#daghoofden").scrollLeft = 0; U.laatsteAs = as; }
+    else { doel.scrollTop = U.scrollTop || 0; }
     bewaar();
   }
 
@@ -611,42 +616,64 @@
     return p;
   }
 
+  // Vaste tijdassen: één voor maandag–vrijdag, één voor zaterdag.
+  // Ze veranderen niet bij het bladeren door voorstellen; enkel als een les
+  // buiten het standaardbereik valt, wordt de as verlengd.
+  const AS_WEEK = { min: 13 * 60, max: 22 * 60 };
+  const AS_ZAT = { min: 8 * 60, max: 17 * 60 };
+  function tijdas(p) {
+    const w = { ...AS_WEEK }, z = { ...AS_ZAT };
+    const neem = (d, it) => {
+      const as = d === "za" ? z : w;
+      as.min = Math.min(as.min, it.blok ? it.van : it.start);
+      as.max = Math.max(as.max, it.blok ? it.tot : it.eind);
+    };
+    for (const v of laatsteVoorstellen) for (const d in v.p.dagen) v.p.dagen[d].items.forEach((it) => neem(d, it));
+    for (const d in p.dagen) p.dagen[d].items.forEach((it) => neem(d, it));
+    for (const a of [w, z]) { a.min = Math.floor(a.min / 60) * 60; a.max = Math.ceil(a.max / 60) * 60; }
+    return { w, z };
+  }
+
+  function dagKolom(p, d, as, PX) {
+    let h = "";
+    const min = as.min;
+    const dag = p.dagen[d];
+    if (dag) {
+      const items = [...dag.items].sort((a, b) => (a.blok ? a.van : a.start) - (b.blok ? b.van : b.start));
+      const vast = items.filter((x) => !x.blok), blokken = items.filter((x) => x.blok);
+      blokken.forEach((it, j) => {
+        // Staat er een groepsles bovenaan het blok, dan de tekst van het blok onderaan zetten
+        const onder = vast.some((x) => x.start < it.tot && x.eind > it.van && x.start - it.van < 50);
+        h += lesKaart(it, `left:${j * 6}px;top:${(it.van - min) * PX + 3}px;height:${Math.max((it.tot - it.van) * PX - 6, 52)}px`, onder ? "onder" : "");
+      });
+      const inBlok = (x) => blokken.some((b) => x.start < b.tot && x.eind > b.van);
+      vast.forEach((it, i) => {
+        const breed = inBlok(it) ? "left:22px;right:4px;" : "";
+        h += lesKaart(it, `${breed}top:${(it.start - min) * PX + 3}px;height:${Math.max((it.eind - it.start) * PX - 6, 52)}px`);
+        const nx = vast[i + 1];
+        if (!it.fout && nx && nx.loc !== it.loc) h += `<span class="reis" style="top:${(it.eind - min) * PX - 2}px">${ic("auto")} ±${reis(it.loc, nx.loc)} ${t("min")}</span>`;
+      });
+    }
+    return `<div class="kol" style="background-size:100% ${60 * PX}px">${h}</div>`;
+  }
+
+  function urenKolom(as, PX, klasse = "") {
+    let u = "";
+    for (let m = as.min; m <= as.max; m += 60) u += `<span class="uur" style="top:${(m - as.min) * PX}px">${Math.floor(m / 60)} u</span>`;
+    return `<div class="urenkol ${klasse}">${u}</div>`;
+  }
+
   function week(p) {
     verrijk(p, gekozenOpties());
-    let min = 24 * 60, max = 0;
-    for (const d in p.dagen) for (const it of p.dagen[d].items) { min = Math.min(min, it.blok ? it.van : it.start); max = Math.max(max, it.blok ? it.tot : it.eind); }
-    min = Math.floor(min / 60) * 60; max = Math.max(Math.ceil(max / 60) * 60, min + 180);
-    // Het rooster vult de beschikbare hoogte van het venster
-    // Past het rooster in het venster, dan vult het de hoogte; anders scrollt enkel de kalender
+    const { w, z } = tijdas(p);
+    // Beide delen even hoog: ze vullen de beschikbare hoogte (anders scrollt de kalender)
     const kal = $("#kalender");
     const beschikbaar = kal.clientHeight - 40;
-    const PX = Math.max(1.2, Math.min(3, beschikbaar / (max - min))), H = (max - min) * PX + 12;
-    let uren = "";
-    for (let m = min; m <= max; m += 60) uren += `<span class="uur" style="top:${(m - min) * PX}px">${Math.floor(m / 60)} u</span>`;
-    const kols = DAGEN.map((d) => {
-      let h = "";
-      const dag = p.dagen[d];
-      if (dag) {
-        const items = [...dag.items].sort((a, b) => (a.blok ? a.van : a.start) - (b.blok ? b.van : b.start));
-        const vast = items.filter((x) => !x.blok), blokken = items.filter((x) => x.blok);
-        const binnen = (b) => vast.filter((x) => x.start < b.tot && x.eind > b.van);
-        blokken.forEach((it, j) => {
-          const erin = binnen(it);
-          // Staat er een groepsles bovenaan het blok, dan de tekst van het blok onderaan zetten
-          const onder = erin.some((x) => x.start - it.van < 50);
-          h += lesKaart(it, `left:${j * 6}px;top:${(it.van - min) * PX + 3}px;height:${Math.max((it.tot - it.van) * PX - 6, 52)}px`, onder ? "onder" : "");
-        });
-        const inBlok = (x) => blokken.some((b) => x.start < b.tot && x.eind > b.van);
-        vast.forEach((it, i) => {
-          const breed = inBlok(it) ? "left:22px;right:4px;" : "";
-          h += lesKaart(it, `${breed}top:${(it.start - min) * PX + 3}px;height:${Math.max((it.eind - it.start) * PX - 6, 52)}px`);
-          const nx = vast[i + 1];
-          if (!it.fout && nx && nx.loc !== it.loc) h += `<span class="reis" style="top:${(it.eind - min) * PX - 2}px">${ic("auto")} ±${reis(it.loc, nx.loc)} ${t("min")}</span>`;
-        });
-      }
-      return `<div class="kol">${h}</div>`;
-    }).join("");
-    return `<div class="week" style="height:${H}px"><div class="urenkol">${uren}</div>${kols}<div class="lijnen" style="background-size:100% ${60 * PX}px"></div></div>`;
+    const langste = Math.max(w.max - w.min, z.max - z.min);
+    const H = Math.max(langste * 1, Math.min(langste * 3, beschikbaar));
+    const PXw = H / (w.max - w.min), PXz = H / (z.max - z.min);
+    const dagen = DAGEN.filter((d) => d !== "za").map((d) => dagKolom(p, d, w, PXw)).join("");
+    return `<div class="week" style="height:${H + 12}px">${urenKolom(w, PXw)}${dagen}${urenKolom(z, PXz, "zat")}${dagKolom(p, "za", z, PXz)}</div>`;
   }
 
   function lijst(p) {

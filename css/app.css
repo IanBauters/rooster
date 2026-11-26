@@ -177,7 +177,7 @@ button { cursor: pointer; }
 
 /* Kalender */
 .kalenderwrap { --urenbreedte: 54px; }
-.daghoofden { display: grid; grid-template-columns: var(--urenbreedte) repeat(6, minmax(110px, 1fr)); gap: 8px; margin-bottom: 10px; padding-right: 10px; }
+.daghoofden { display: grid; grid-template-columns: var(--urenbreedte) repeat(5, minmax(110px, 1fr)) var(--urenbreedte) minmax(110px, 1fr); gap: 8px; margin-bottom: 10px; padding-right: 10px; }
 .daghoofden::before { content: ""; }
 .daghoofd { background: var(--vlak); border-radius: 16px; padding: 10px 6px; text-align: center; display: grid; gap: 2px; }
 .daghoofd span { font-size: .74rem; color: var(--grijs); }
@@ -186,12 +186,11 @@ button { cursor: pointer; }
 .daghoofd.aan span { color: #b9b9c4; }
 
 .kalender { background: var(--vlak); border-radius: 22px; padding: 14px 10px 14px 0; }
-.week { position: relative; display: grid; grid-template-columns: var(--urenbreedte) repeat(6, minmax(110px, 1fr)); gap: 8px; min-width: 760px; }
-.lijnen { position: absolute; inset: 0 0 0 var(--urenbreedte); pointer-events: none; z-index: 0;
-  background-image: linear-gradient(to bottom, var(--lijn) 1px, transparent 1px); }
+.week { position: relative; display: grid; grid-template-columns: var(--urenbreedte) repeat(5, minmax(110px, 1fr)) var(--urenbreedte) minmax(110px, 1fr); gap: 8px; min-width: 820px; }
 .urenkol { position: relative; }
 .uur { position: absolute; right: 10px; font-size: .74rem; color: var(--grijs); transform: translateY(-50%); white-space: nowrap; }
-.kol { position: relative; z-index: 1; }
+.kol { position: relative; z-index: 1; background-image: linear-gradient(to bottom, var(--lijn) 1px, transparent 1px); background-repeat: repeat-y; }
+.urenkol.zat { border-left: 2px solid var(--lijn); }
 
 .les { position: absolute; left: 0; right: 0; border: 0; text-align: left; border-radius: 12px; padding: 9px 10px 9px 13px; color: var(--inkt); display: flex; flex-direction: column; gap: 3px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.04); transition: transform .12s, box-shadow .12s; z-index: 2; }
 .les:hover { transform: translateY(-1px); filter: brightness(.98); }
@@ -301,3 +300,9 @@ button { cursor: pointer; }
 .zijbalk :focus-visible { outline-color: #ffffff; }
 #hoofd h2:focus, #pop-titel:focus { outline: none; }
 #hoofd h2:focus-visible, #pop-titel:focus-visible { outline: 3px solid #0065b0; outline-offset: 2px; }
+
+/* Zachte overgang bij het wisselen van voorstel (geen beweging bij "verminder beweging") */
+@media (prefers-reduced-motion: no-preference) {
+  .week .les { animation: lesIn .18s ease-out; }
+  @keyframes lesIn { from { opacity: 0; } to { opacity: 1; } }
+}

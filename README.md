@@ -88,7 +88,7 @@ Volgens het huisstijlhandboek (versie juni 2021) is het Conservatorium een stads
   Op het web: de liggende (secundaire) versie, hier wit op de donkere zijbalk.
   **Zet het officiële logobestand in `img/logo-kortrijk-liggend-wit.svg`** (zie `img/LEESMIJ.txt`).
 - **Kleuren:**
-  - rood `#e30613` (Pantone 485) voor titels, knoppen en accenten;
+  - rood `#e30613` (Pantone 485) enkel voor titels en het dienstlabel (knoppen en keuzes zijn neutraal: wit op de zijbalk, donkergrijs op de witte pagina);
   - donkergrijs `#394346` voor tekst;
   - zwart `#1d1d1b` voor de zijbalk;
   - de lesvlakken zijn 25%-gradaties van secundaire kleuren.

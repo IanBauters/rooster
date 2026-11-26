@@ -57,7 +57,7 @@ button { cursor: pointer; }
 .aanmelden .ic { width: 16px; height: 16px; }
 .taalkeuze { margin-left: auto; display: flex; gap: 4px; }
 .taalkeuze button { background: var(--zij-kaart); border: 0; border-radius: 10px; padding: 6px 9px; font-size: .75rem; color: var(--zij-zacht); }
-.taalkeuze button.aan { background: var(--accent); color: #ffffff; }
+.taalkeuze button.aan { background: #ffffff; color: var(--kortrijk-zwart); }
 .vertaling { font-size: .78rem; background: rgba(243, 191, 65, .14); color: #f8d98d; border-radius: var(--r-klein); padding: 8px 10px; }
 
 .stappen { display: grid; gap: 8px; }
@@ -66,7 +66,7 @@ button { cursor: pointer; }
 .stap.nodig:not(.open) { border-color: #f3bf41; }
 .stapkop { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 12px 14px; text-align: left; color: var(--zij-tekst); }
 .nr { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; font-weight: 700; background: var(--zij-veld); color: var(--zij-tekst); flex: none; }
-.nr.klaar { background: var(--accent); color: #ffffff; }
+.nr.klaar { background: #ffffff; color: var(--kortrijk-zwart); }
 .stap.open .nr { background: var(--wit); color: var(--kortrijk-zwart); }
 .stap.nodig .nr { background: #f3bf41; color: var(--kortrijk-zwart); }
 .nr .ic { width: 16px; height: 16px; stroke-width: 3; }
@@ -93,13 +93,13 @@ button { cursor: pointer; }
 .pil { max-width: 100%; }
 .pil span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; padding: 8px 13px; border-radius: 999px; background: var(--zij-veld); font-size: .86rem; transition: background .12s; }
 .pil:hover span { background: #454542; }
-.pil.aan span { background: var(--accent); color: #ffffff; font-weight: 600; }
+.pil.aan span { background: #ffffff; color: var(--kortrijk-zwart); font-weight: 700; }
 .pil:focus-within span, .tegel:focus-within { outline: 3px solid #ffffff; outline-offset: 2px; }
 .tegels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tegel { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border-radius: var(--r); background: var(--zij-veld); font-weight: 600; font-size: .9rem; transition: background .12s; }
 .tegel .ic { width: 30px; height: 30px; color: var(--zij-zacht); }
-.tegel.aan { background: var(--accent); color: #ffffff; }
-.tegel.aan .ic { color: #ffffff; }
+.tegel.aan { background: #ffffff; color: var(--kortrijk-zwart); }
+.tegel.aan .ic { color: var(--kortrijk-zwart); }
 
 .select { position: relative; }
 .select select { appearance: none; width: 100%; background: var(--zij-veld); border: 0; border-radius: var(--r-klein); padding: 10px 36px 10px 12px; color: var(--zij-tekst); font-size: .88rem; }
@@ -111,7 +111,7 @@ button { cursor: pointer; }
 .vinkje small { display: block; color: var(--zij-zacht); font-size: .75rem; }
 .vinkje .box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #6a6a66; display: grid; place-items: center; flex: none; margin-top: 1px; }
 .vinkje .box .ic { width: 13px; height: 13px; stroke-width: 3; opacity: 0; }
-.vinkje input:checked + .box { background: var(--kortrijk-rood); border-color: var(--kortrijk-rood); color: #fff; }
+.vinkje input:checked + .box { background: #ffffff; border-color: #ffffff; color: var(--kortrijk-zwart); }
 .vinkje input:checked + .box .ic { opacity: 1; }
 .vinkje:focus-within { outline: 3px solid #ffffff; }
 
@@ -122,7 +122,8 @@ button { cursor: pointer; }
 .schakel input { position: absolute; opacity: 0; }
 .schakel .knop { width: 34px; height: 20px; border-radius: 999px; background: #5a5a56; position: relative; transition: background .15s; flex: none; }
 .schakel .knop::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--wit); transition: transform .15s; }
-.schakel input:checked + .knop { background: var(--accent); }
+.schakel input:checked + .knop { background: #ffffff; }
+.schakel input:checked + .knop::after { background: var(--kortrijk-zwart); }
 .schakel input:checked + .knop::after { transform: translateX(14px); }
 .schakel input:focus-visible + .knop { outline: 3px solid #ffffff; outline-offset: 2px; }
 .uren { display: flex; align-items: center; gap: 3px; min-width: 0; }
@@ -132,8 +133,8 @@ button { cursor: pointer; }
 .uren input::-webkit-calendar-picker-indicator { display: none; }
 .brij.uit { opacity: .5; }
 
-.volgende { max-width: 100%; margin-top: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--kortrijk-rood); color: var(--wit); border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 650; font-size: .88rem; justify-self: end; }
-.volgende:hover { background: #c9050f; }
+.volgende { max-width: 100%; margin-top: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--wit); color: var(--kortrijk-zwart); border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 650; font-size: .88rem; justify-self: end; }
+.volgende:hover { background: #e1e4e4; }
 
 .weetje { background: var(--zij-kaart); border-radius: var(--r); padding: 14px; font-size: .8rem; color: #e4e4e0; display: grid; gap: 6px; }
 .weetjetitel { font-weight: 700; color: var(--wit); font-size: .85rem; }
@@ -166,7 +167,7 @@ button { cursor: pointer; }
 .acties { display: flex; gap: 6px; flex-wrap: wrap; }
 .acties button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--lijn); background: var(--wit); border-radius: 999px; padding: 8px 14px; font-size: .84rem; }
 .acties button:hover { border-color: #c9c9d3; }
-.acties button.donker { background: var(--kortrijk-rood); border-color: var(--kortrijk-rood); color: var(--wit); font-weight: 600; }
+.acties button.donker { background: var(--kortrijk-donkergrijs); border-color: var(--kortrijk-donkergrijs); color: var(--wit); font-weight: 600; }
 .acties .ic { width: 16px; height: 16px; }
 
 .meldingen { display: grid; gap: 6px; }
@@ -220,8 +221,8 @@ button { cursor: pointer; }
 
 .leeg { min-height: 420px; display: grid; place-items: center; padding: 24px; }
 .leegkaart { background: var(--wit); border: 2px dashed #cfcfda; border-radius: 22px; padding: 30px 28px; max-width: 380px; text-align: center; display: grid; justify-items: center; gap: 8px; }
-.naarstap { margin-top: 8px; border: 0; background: var(--kortrijk-rood); color: var(--wit); border-radius: 999px; padding: 10px 18px; font-weight: 650; display: inline-flex; gap: 6px; align-items: center; }
-.leegkaart .ic { color: var(--accent-donker); }
+.naarstap { margin-top: 8px; border: 0; background: var(--kortrijk-donkergrijs); color: var(--wit); border-radius: 999px; padding: 10px 18px; font-weight: 650; display: inline-flex; gap: 6px; align-items: center; }
+.leegkaart .ic { color: var(--kortrijk-donkergrijs); }
 .leegkaart h3 { font-size: 1.1rem; }
 .leegkaart p { color: var(--grijs); font-size: .9rem; }
 
@@ -252,7 +253,7 @@ button { cursor: pointer; }
 .alt small { display: block; color: var(--grijs); font-size: .76rem; }
 .alt em { font-style: normal; font-size: .72rem; color: var(--rood-d); background: var(--rood); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .alt.nee { opacity: .6; }
-.verwijder { border: 0; background: var(--kortrijk-rood); color: var(--wit); border-radius: 999px; padding: 10px 14px; font-weight: 600; }
+.verwijder { border: 0; background: var(--kortrijk-donkergrijs); color: var(--wit); border-radius: 999px; padding: 10px 14px; font-weight: 600; }
 
 /* ---------------- Kleinere schermen ---------------- */
 @media (max-width: 1100px) {

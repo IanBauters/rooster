@@ -412,6 +412,7 @@
       } else if (io && io.soort === "prelude") {
         h += `<p class="veldlabel">${t("stap_instrument")}</p>` + tegels("instrument", [...new Set(D.PRELUDE.map((x) => tupel(x).les))].sort().map((k) => [k, k[0].toUpperCase() + k.slice(1)]), S.instrument);
       }
+      if (!h) h += `<p class="uitleg boven">${t("niets_te_kiezen")}</p><ul class="volgt">${onderdelen().map((o) => `<li>${esc(o.label)}</li>`).join("")}</ul>`;
       const ko = keuzeOpties();
       if (ko.length) {
         h += `<p class="veldlabel">${t("keuzevakken")}</p><div class="vinkjes">` + ko.map((x) => {
@@ -562,7 +563,7 @@
     $("#statistiek").innerHTML = p ? [
       [p.nDagen, p.nDagen === 1 ? t("dag") : t("dagen")],
       [p.nLocs, p.nLocs === 1 ? t("locatie_kort") : t("locaties_kort")],
-      [gekozen.reduce((a, o) => a + o.sessies.length, 0), t("lessen")]
+      [gekozen.reduce((a, o) => a + o.sessies.length, 0), gekozen.reduce((a, o) => a + o.sessies.length, 0) === 1 ? t("les") : t("lessen")]
     ].map(([n, l]) => `<span class="stat"><b>${n}</b> ${esc(l)}</span>`).join("") : "";
 
     // Meldingen
@@ -580,6 +581,7 @@
     // Inhoud
     const doel = $("#kalender");
     doel.classList.toggle("lijstweergave", U.weergave === "lijst");
+    document.querySelector(".kalenderwrap").classList.toggle("lijst", U.weergave === "lijst");
     document.querySelectorAll("[data-weergave]").forEach((b) => { const aan = b.dataset.weergave === U.weergave; b.classList.toggle("aan", aan); b.setAttribute("aria-pressed", aan); });
     if (!gekozen.length) { doel.innerHTML = legeStaat(); return; }
     U.scrollTop = doel.scrollTop;
@@ -603,7 +605,7 @@
     const kleur = it.fout ? "rood" : SOORT_KLEUR[it.soort] || "paars";
     return `<button type="button" class="les k-${kleur} ${it.blok ? "flex" : ""} ${extraKlasse}" data-optie="${esc(it.optie)}" data-dag="${it.dag}" style="${extraStijl}" ">
       <span class="lestitel">${esc(it.vak)}</span><span class="sr">${t(it.dag)}, </span>
-      <span class="lestijd">${it.blok ? fmt(it.van) + " – " + fmt(it.tot) : fmt(it.start) + " – " + fmt(it.eind)}</span>
+      <span class="lestijd">${it.blok ? fmt(it.van) + " – " + fmt(it.tot) : fmt(it.start) + " – " + fmt(it.eind)}<span class="kortloc"> · ${esc(locNaam(it.loc))}</span></span>
       ${it.blok ? `<span class="lesblok">${t("blok_kort")}</span>` : ""}
       <span class="lesvoet">${avatar(it.lkr)}<span class="sr">${esc(it.lkr)}, </span><span class="lesloc">${esc(locNaam(it.loc))}</span></span>
     </button>`;
@@ -649,7 +651,8 @@
       const inBlok = (x) => blokken.some((b) => x.start < b.tot && x.eind > b.van);
       vast.forEach((it, i) => {
         const breed = inBlok(it) ? "left:22px;right:4px;" : "";
-        h += lesKaart(it, `${breed}top:${(it.start - min) * PX + 3}px;height:${Math.max((it.eind - it.start) * PX - 6, 52)}px`);
+        const hoogte = Math.max((it.eind - it.start) * PX - 6, 52);
+        h += lesKaart(it, `${breed}top:${(it.start - min) * PX + 3}px;height:${hoogte}px`, hoogte < 84 ? "kort" : "");
         const nx = vast[i + 1];
         if (!it.fout && nx && nx.loc !== it.loc) h += `<span class="reis" style="top:${(it.eind - min) * PX - 2}px">${ic("auto")} ±${reis(it.loc, nx.loc)} ${t("min")}</span>`;
       });

@@ -276,14 +276,14 @@
       <div id="dko3-voorbeeld"></div>
       <div class="dialoogacties"><button type="button" id="dko3-stop">Annuleren</button><button type="button" id="dko3-ok" class="donker" disabled>Importeren</button></div>`, (k) => {
       k.closest(".dialoog").classList.add("breed");
-      let lijst = [];
+      let lijst = [], ontbreekt = [];
       $("#dko3-stop", k).onclick = BH.sluitDialoog;
       const toon = () => {
         const tel = (a) => lijst.filter((x) => x.actie === a && x.kies).length;
         const n = tel("nieuw") + tel("bijwerken");
         $("#dko3-ok", k).disabled = !n;
         $("#dko3-ok", k).textContent = n ? `${n} importeren` : "Importeren";
-        $("#dko3-voorbeeld", k).innerHTML = `<p class="dko3tel"><b>${lijst.filter((x) => x.actie === "nieuw").length}</b> nieuw · <b>${lijst.filter((x) => x.actie === "bijwerken").length}</b> aan te vullen · ${lijst.filter((x) => x.actie === "ongewijzigd").length} al aanwezig · ${lijst.filter((x) => x.actie === "overslaan").length} overgeslagen</p>
+        $("#dko3-voorbeeld", k).innerHTML = `${ontbreekt.length ? `<p class="melding let">${ic("info")} <span>Deze kolommen zaten niet in het bestand: <b>${esc(ontbreekt.join(", "))}</b>. De rest wordt wel ingelezen${ontbreekt.includes("rol(len)") ? "; iedereen in de lijst wordt als leerkracht gezien" : ""}.</span></p>` : ""}<p class="dko3tel"><b>${lijst.filter((x) => x.actie === "nieuw").length}</b> nieuw · <b>${lijst.filter((x) => x.actie === "bijwerken").length}</b> aan te vullen · ${lijst.filter((x) => x.actie === "ongewijzigd").length} al aanwezig · ${lijst.filter((x) => x.actie === "overslaan").length} overgeslagen</p>
           <div class="tabelwrap dko3wrap"><table class="data dko3tabel"><caption class="sr">Voorbeeld van de import</caption>
           <thead><tr><th scope="col"><span class="sr">Importeren</span></th><th scope="col">Naam</th><th scope="col">Vakken</th><th scope="col">Domeinen</th><th scope="col">E-mail</th><th scope="col">Wat gebeurt er</th></tr></thead>
           <tbody>${lijst.map((x, i) => `<tr class="${x.actie === "overslaan" || x.actie === "ongewijzigd" ? "grijs" : ""}">
@@ -302,7 +302,9 @@
         $("#dko3-fout", k).textContent = "";
         try {
           const rijen = await window.DKO3.leesBestand(f);
-          lijst = window.DKO3.vergelijk(J().leerkrachten || [], window.DKO3.naarLeerkrachten(rijen)).map((x) => ({ ...x, kies: x.actie === "nieuw" || x.actie === "bijwerken" }));
+          const gelezen = window.DKO3.naarLeerkrachten(rijen);
+          ontbreekt = gelezen.ontbreekt || [];
+          lijst = window.DKO3.vergelijk(J().leerkrachten || [], gelezen).map((x) => ({ ...x, kies: x.actie === "nieuw" || x.actie === "bijwerken" }));
           lijst.sort((a, b) => ["nieuw", "bijwerken", "ongewijzigd", "overslaan"].indexOf(a.actie) - ["nieuw", "bijwerken", "ongewijzigd", "overslaan"].indexOf(b.actie) || a.naam.localeCompare(b.naam));
           toon();
         } catch (err) { lijst = []; $("#dko3-voorbeeld", k).innerHTML = ""; $("#dko3-ok", k).disabled = true; $("#dko3-fout", k).textContent = "Dit bestand kon niet gelezen worden. " + err.message; }

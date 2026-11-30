@@ -408,3 +408,4 @@ table.lptabel thead th { position: static; }
 .dko3tabel tr.grijs td { color: #6b7375; }
 .stappenlijst .kolomlijst, .stappenlijst .zacht { display: block; margin-top: 2px; }
 .stappenlijst .zacht { font-size: .84rem; }
+.melding.let { background: #fff3c4; color: #6b4e00; }

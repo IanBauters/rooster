@@ -98,36 +98,50 @@
     if (/woord|drama|theater|toneel|voordracht|spreek|spreken|plankgast|vertel|literair|podium|schrijf|schrijven|comedy|radio|presenter/.test(v)) return "woord";
     return "muziek";
   }
+  // Kolommen zoeken op naam; elke kolom is optioneel behalve een naam (of voornaam + familienaam)
   function kolommen(kop) {
-    const k = kop.map(norm), zoek = (re) => k.findIndex((x) => re.test(x));
+    const k = kop.map(norm), zoek = (...res) => { for (const re of res) { const i = k.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
     return {
-      naam: zoek(/^naam$/), rol: zoek(/^rol/), actief: zoek(/actieve opdracht/), account: zoek(/^e-?mailadres account/),
-      school: zoek(/e-?mailadres van de school/), trans: zoek(/transactioneel.*komma\)/), vestiging: zoek(/vestiging/), vakken: zoek(/^vakken/)
+      naam: zoek(/^naam$/, /^(volledige )?naam\b/, /personeelslid/),
+      voornaam: zoek(/^voornaam/), familienaam: zoek(/^(familie|achter)naam/),
+      rol: zoek(/^rol/), actief: zoek(/actieve opdracht/),
+      account: zoek(/e-?mailadres account/, /^e-?mail(adres)?$/),
+      school: zoek(/e-?mailadres van de school/),
+      trans: zoek(/transactioneel/), marketing: zoek(/marketing/),
+      vestiging: zoek(/vestiging/, /^locatie/),
+      vakken: zoek(/^vakken/, /^vak$/)
     };
   }
+  const bruikbaar = (K) => K.naam >= 0 || K.voornaam >= 0 || K.familienaam >= 0;
   function kiesEmail(r, K) {
-    const lijst = [r[K.school], ...(String(r[K.trans] ?? "").split(/[,;]/)), r[K.account]].map((x) => String(x || "").trim()).filter((x) => /@/.test(x));
+    const cel = (i) => (i >= 0 ? String(r[i] ?? "") : "");
+    const lijst = [cel(K.school), ...cel(K.trans).split(/[,;]/), cel(K.account), ...cel(K.marketing).split(/[,;]/)].map((x) => x.trim()).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
     return lijst.find((x) => /@kortrijk\.be$/i.test(x)) || lijst[0] || "";
   }
   function naarLeerkrachten(rijen, opties = {}) {
     if (!rijen.length) throw new Error("Het bestand is leeg.");
-    const K = kolommen(rijen[0]);
-    if (K.naam < 0) throw new Error("Geen kolom \"naam\" gevonden. Is dit de lijst Alle personeelsleden uit DKO3?");
+    // De kopregel is de eerste regel met een kolom "naam" (soms staat er eerst een titel)
+    let kopRij = rijen.slice(0, 10).findIndex((r) => bruikbaar(kolommen(r)));
+    if (kopRij < 0) throw new Error("Geen kolom met de naam gevonden. Vink bij het exporteren minstens de kolom \"naam\" aan.");
+    const K = kolommen(rijen[kopRij]);
+    const cel = (r, i) => (i >= 0 ? String(r[i] ?? "").trim() : "");
     const uit = [];
-    for (const r of rijen.slice(1)) {
-      const naam = naamVan(r[K.naam]);
+    for (const r of rijen.slice(kopRij + 1)) {
+      const naam = K.naam >= 0 ? naamVan(cel(r, K.naam)) : [cel(r, K.voornaam), cel(r, K.familienaam)].filter(Boolean).join(" ");
       if (!naam) continue;
-      const rol = norm(r[K.rol]);
-      const actief = K.actief < 0 || norm(r[K.actief]) !== "nee";
-      const leerkracht = K.rol < 0 || /leerkracht|interim/.test(rol);
-      const vakkenRuw = K.vakken < 0 ? [] : String(r[K.vakken]).split(/,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean);
-      const vakken = [...new Set(vakkenRuw.map(vakVan).filter(Boolean))];
+      const rol = norm(cel(r, K.rol));
+      const actief = K.actief < 0 || norm(cel(r, K.actief)) !== "nee";
+      const leerkracht = K.rol < 0 || !rol || /leerkracht|interim/.test(rol);
+      const vakken = [...new Set(cel(r, K.vakken).split(/[,;](?![^(]*\))/).map((x) => vakVan(x.trim())).filter(Boolean))];
       uit.push({
         naam, email: kiesEmail(r, K), vakken, domeinen: [...new Set(vakken.map(domeinVan))],
-        vestigingen: K.vestiging < 0 ? [] : String(r[K.vestiging]).split(",").map((x) => x.trim()).filter(Boolean),
+        vestigingen: cel(r, K.vestiging).split(/[,;]/).map((x) => x.trim()).filter(Boolean),
         overslaan: !leerkracht ? "geen leerkracht" : (!actief && !opties.ookInactief ? "geen actieve opdracht" : "")
       });
     }
+    if (!uit.length) throw new Error("Er staan geen personeelsleden in het bestand.");
+    // Welke gegevens ontbreken, zodat we dat kunnen tonen
+    uit.ontbreekt = [K.vakken < 0 && "vakken", K.vestiging < 0 && "vestigingsplaatsen", K.account < 0 && K.trans < 0 && K.school < 0 && "e-mailadres", K.rol < 0 && "rol(len)", K.actief < 0 && "actieve opdrachten"].filter(Boolean);
     return uit;
   }
 

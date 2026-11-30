@@ -171,7 +171,7 @@
   function schooljaren(el) {
     const s = B.store, namen = Object.keys(s.jaren).sort().reverse();
     el.innerHTML = `<header class="bkop"><div><h2>Schooljaren & publiceren</h2><p>Werk aan een nieuw schooljaar zonder dat iemand het ziet. Pas als je publiceert, komt het op de publieke site. Het jaar dat dan publiek stond, wordt eerst als back-up bewaard.</p></div>
-      <div class="acties"><button type="button" id="sj-nieuw" class="donker" data-f="sj-nieuw">${ic("plus")} Nieuw schooljaar</button><button type="button" id="sj-import" data-f="sj-import">${ic("upload")} Back-up terugzetten</button></div></header>
+      <div class="acties"><button type="button" id="sj-nieuw" class="donker" data-f="sj-nieuw">${ic("plus")} Nieuw schooljaar</button><button type="button" id="sj-export" data-f="sj-export">${ic("download")} Volledige back-up</button><button type="button" id="sj-import" data-f="sj-import">${ic("upload")} Back-up terugzetten</button></div></header>
       ${namen.length ? `<ul class="jarenlijst">${namen.map((n) => { const j = s.jaren[n]; const p = s.gepubliceerd === n; return `<li class="${n === B.jaar ? "huidig" : ""}">
         <div class="jaarinfo"><b>${esc(n)}</b><span class="statuslabel s-${j.status}">${BH.STATUS[j.status]}</span><span class="zacht">${j.lessen.length} ${j.lessen.length === 1 ? "les" : "lessen"}${p && s.gepubliceerdOp ? " · gepubliceerd op " + new Date(s.gepubliceerdOp).toLocaleDateString("nl-BE") : ""}</span></div>
         <div class="acties">
@@ -183,10 +183,12 @@
         </div></li>`; }).join("")}</ul>` : `<div class="leegstaat">${ic("vlag", "groot")}<div><b>Nog geen schooljaar</b><p>Maak een eerste schooljaar aan. Het start als concept, met een leeg rooster.</p></div></div>`}
       ${B.laatsteBackup ? `<div class="melding ok backupmelding" role="status">${ic("vink")} <span>Back-up van ${esc(B.laatsteBackup.jaar)} gemaakt.</span><button type="button" id="sj-laatste" data-f="sj-laatste" class="donker">${ic("download")} Download back-up</button></div>` : ""}
       <h3 class="tussenkop">Back-ups</h3>
-      ${B.modus === "server" ? (B.backups.length ? `<p class="uitleg">De server bewaart een kopie bij elke wijziging en bij elke publicatie (de laatste 300).</p><ul class="backups">${B.backups.slice(0, 40).map((b) => `<li><span>${esc(b.naam)} <span class="zacht">· ${new Date(b.tijd).toLocaleString("nl-BE")} · ${Math.round(b.grootte / 1024)} kB</span></span><a class="knoplink" href="/api/backups/${encodeURIComponent(b.naam)}" download>${ic("download")} Download</a></li>`).join("")}</ul>` : `<p class="uitleg">Nog geen back-ups.</p>`)
-        : `<p class="uitleg">In de lokale modus staat alles in deze browser. Download geregeld een kopie; bij publiceren krijg je automatisch een back-up van het vorige jaar.</p>`}`;
+      ${B.modus === "server" ? (B.backups.length ? `<p class="uitleg">Er wordt een kopie bewaard bij elke publicatie en hoogstens om de 10 minuten tijdens het werken (de laatste 200).</p><ul class="backups">${B.backups.slice(0, 40).map((b) => `<li><span>${esc(b.naam)} <span class="zacht">· ${new Date(b.tijd).toLocaleString("nl-BE")} · ${Math.round(b.grootte / 1024)} kB</span></span><a class="knoplink" href="/api/backups/${encodeURIComponent(b.naam)}" download>${ic("download")} Download</a></li>`).join("")}</ul>` : `<p class="uitleg">Nog geen back-ups.</p>`)
+        : `<p class="uitleg">In de lokale modus staat alles in deze browser. Download geregeld een <b>volledige back-up</b>: daarmee zet je alles later over naar de online versie (Back-up terugzetten). Bij publiceren krijg je automatisch een back-up van het vorige jaar.</p>`}
+      <p class="uitleg">Een <b>volledige back-up</b> bevat alle schooljaren${B.modus === "server" ? " en gebruikers" : ""}. Daarmee verhuis je alles naar een ander Cloudflare-account of zet je werk uit de lokale modus over.</p>`;
     $("#sj-nieuw").onclick = () => nieuwJaarDialoog(namen);
     $("#sj-import").onclick = () => $("#importbestand").click();
+    $("#sj-export").onclick = volledigeBackup;
     $$("[data-sjopen]", el).forEach((b) => (b.onclick = async () => { if (B.vuil) await BH.bewaar(); BH.kiesJaar(b.dataset.sjopen); B.weergave = "overzicht"; BH.render(); }));
     $$("[data-sjvb]", el).forEach((b) => (b.onclick = () => voorbeeld(s.jaren[b.dataset.sjvb])));
     $$("[data-sjdl]", el).forEach((b) => (b.onclick = () => BH.download(`roosterwijzer-${b.dataset.sjdl}.json`, JSON.stringify(s.jaren[b.dataset.sjdl], null, 1))));
@@ -305,6 +307,7 @@
   $("#importbestand").addEventListener("change", async (e) => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     let j; try { j = JSON.parse(await f.text()); } catch (err) { toast("Dit is geen geldig bestand."); return; }
+    if (j && j.soort === "roosterwijzer-volledig") return zetVolledigTerug(j);
     if (!j || !Array.isArray(j.lessen) || !j.leerplan) { toast("Dit bestand bevat geen schooljaar."); return; }
     let naam = prompt("Onder welk schooljaar wil je dit terugzetten? Een bestaand concept met die naam wordt overschreven.", j.naam || "");
     if (!naam) return; naam = naam.trim();
@@ -316,16 +319,41 @@
     BH.kiesJaar(naam); B.weergave = "overzicht"; BH.render(); toast(`${naam} teruggezet als concept.`);
   });
 
+  // ---------- volledige back-up ----------
+  async function volledigeBackup() {
+    if (B.vuil) await BH.bewaar();
+    let data;
+    if (B.modus === "server") { try { data = await vraag("/api/export"); } catch (e) { toast(e.message); return; } }
+    else { const s = B.store; data = { soort: "roosterwijzer-volledig", versie: 2, gemaakt: new Date().toISOString(), meta: { versie: 2, gepubliceerd: s.gepubliceerd, gepubliceerdOp: s.gepubliceerdOp || null, jaren: Object.keys(s.jaren) }, jaren: s.jaren, gebruikers: [] }; }
+    BH.download(`roosterwijzer-volledig-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1));
+  }
+  async function zetVolledigTerug(d) {
+    const namen = Object.keys(d.jaren || {});
+    if (!namen.length) { toast("Deze back-up bevat geen schooljaren."); return; }
+    const bestaand = namen.filter((n) => B.store.jaren[n]);
+    if (!confirm(`Volledige back-up van ${new Date(d.gemaakt).toLocaleString("nl-BE")} terugzetten?\n\nSchooljaren: ${namen.join(", ")}${bestaand.length ? `\n\nLet op: ${bestaand.join(", ")} bestaat al en wordt vervangen${B.modus === "server" ? " (er wordt eerst een kopie bewaard)" : ""}.` : ""}`)) return;
+    if (B.modus === "server") {
+      try { await vraag("/api/import", { method: "POST", body: d }); B.store = await vraag("/api/store"); B.gebruikersGeladen = false; B.backupsGeladen = false; }
+      catch (e) { toast(e.message); return; }
+    } else {
+      for (const n of namen) B.store.jaren[n] = d.jaren[n];
+      if (d.meta && d.meta.gepubliceerd && d.jaren[d.meta.gepubliceerd]) B.store.gepubliceerd = d.meta.gepubliceerd;
+      BH.bewaarLokaal();
+    }
+    BH.kiesJaar(namen.sort().reverse()[0]); B.weergave = "overzicht"; BH.render();
+    toast(`Teruggezet: ${namen.join(", ")}.`);
+  }
+
   // ---------- gebruikers ----------
   function gebruikers(el) {
     if (B.modus !== "server") {
       el.innerHTML = `<header class="bkop"><div><h2>Gebruikers</h2><p>Wie toegang heeft tot het beheer.</p></div></header>
-        <div class="uitlegkaart"><p>Je werkt in de <b>lokale modus</b> (zonder server, bv. via GitHub Pages). Gebruikers en aanmelden werken enkel op de server (Synology). Daar meld je aan met je e-mailadres.</p></div>`;
+        <div class="uitlegkaart"><p>Je werkt in de <b>lokale modus</b> (bv. via GitHub Pages): alles staat in deze browser en er is geen aanmelding. Gebruikers en aanmelden met je e-mailadres werken in de online versie op Cloudflare.</p></div>`;
       return;
     }
     const beheerder = B.ik.rol === "beheerder";
     el.innerHTML = `<header class="bkop"><div><h2>Gebruikers</h2><p>Wie toegang heeft tot het beheer. Iedereen meldt aan met zijn of haar e-mailadres.</p></div></header>
-      <div class="uitlegkaart"><p>${ic("slot")} <b>Aanmelden met een link per e-mail</b> is ingebouwd ${B.magicLink ? "en staat <b>aan</b>." : "maar staat nog <b>uit</b>. Voorlopig volstaat een e-mailadres dat hieronder staat. Zet de instelling <code>MAGIC_LINK=aan</code> zodra de mailserver gekoppeld is."}</p>
+      <div class="uitlegkaart"><p>${ic("slot")} <b>Aanmelden met een link per e-mail</b> is ingebouwd ${B.magicLink ? "en staat <b>aan</b>." : "maar staat nog <b>uit</b>. Voorlopig volstaat een e-mailadres dat hieronder staat. Zet de instelling <code>MAGIC_LINK</code> op <code>aan</code> in Cloudflare zodra het versturen van e-mails ingesteld is."}</p>
         <p><b>Beheerders</b> kunnen publiceren en gebruikers beheren. <b>Redacteurs</b> kunnen roosters maken en aanpassen, maar niet publiceren.</p></div>
       ${beheerder ? `<form id="g-form" class="gebruikerform" novalidate>
         <div><label for="g-email">E-mailadres</label><input id="g-email" type="email" autocomplete="off" required></div>

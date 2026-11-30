@@ -72,17 +72,26 @@
     if (!J()) return;
     if (B.modus === "lokaal") { if (bewaarLokaal()) { B.vuil = false; B.laatstBewaard = new Date(); } tekenOpslag(); return; }
     try {
-      B.bezig = true; tekenOpslag();
+      B.bezig = true; B.laatstePoging = Date.now(); tekenOpslag();
       const r = await vraag("/api/jaren/" + B.jaar, { method: "PUT", body: J() });
       J().status = r.status; B.vuil = false; B.laatstBewaard = new Date(); B.fout = null;
     } catch (e) { B.fout = e.message; if (e.status === 401) return toonAanmelden(); }
     B.bezig = false; tekenOpslag();
   }
   // Concepten bewaren automatisch; het gepubliceerde jaar enkel na een klik (het is meteen publiek)
+  // Op Cloudflare telt elke bewaring (gratis plan: 1000 per dag), dus bewaren we gebundeld:
+  // 4 seconden na de laatste wijziging, en hoogstens om de 20 seconden.
   function plan() {
-    B.vuil = true; tekenOpslag();
+    B.vuil = true; tekenOpslag(); noodkopie();
     clearTimeout(B.bewaarTimer);
-    if (J() && J().status !== "gepubliceerd") B.bewaarTimer = setTimeout(bewaar, 1200);
+    if (!J() || J().status === "gepubliceerd") return;
+    const wacht = B.modus === "server" ? Math.max(4000, 20000 - (Date.now() - (B.laatstePoging || 0))) : 800;
+    B.bewaarTimer = setTimeout(bewaar, wacht);
+  }
+  // Noodkopie in deze browser, zodat er nooit werk verloren gaat (bv. als de server even niet bewaart)
+  function noodkopie() {
+    if (B.modus !== "server" || !J()) return;
+    try { localStorage.setItem("roosterwijzer-noodkopie", JSON.stringify({ tijd: Date.now(), jaar: J() })); } catch (e) {}
   }
 
   // ---------- ongedaan maken ----------
@@ -172,7 +181,7 @@
         <button type="button" id="opnieuw" data-f="opnieuw" ${v ? "" : "disabled"} title="${v ? "Opnieuw: " + esc(v.label) : "Niets om opnieuw te doen"} (Ctrl/Cmd+Shift+Z)">${ic("vooruit")}<span>Opnieuw</span></button>
       </div>
       <p class="sr" aria-live="polite">${t ? B.terug.length + " stappen om ongedaan te maken." : ""}</p>
-      ${publiek || B.modus === "lokaal" || B.fout ? `<button type="button" class="hoofdknop" id="bewaar" data-f="bewaar" ${B.vuil || B.fout ? "" : "disabled"}>${ic("bewaar")} ${publiek && B.modus === "server" ? "Bewaren (meteen publiek)" : "Bewaren"}</button>` : ""}`;
+      ${publiek || B.modus === "lokaal" || B.fout || B.vuil ? `<button type="button" class="hoofdknop" id="bewaar" data-f="bewaar" ${B.vuil || B.fout ? "" : "disabled"}>${ic("bewaar")} ${publiek && B.modus === "server" ? "Bewaren (meteen publiek)" : "Bewaren"}</button>` : ""}`;
     $("#ongedaan").onclick = ongedaan;
     $("#opnieuw").onclick = opnieuw;
     const bk = $("#bewaar");
@@ -196,7 +205,7 @@
 
   function tekenGebruiker() {
     const el = $("#gebruiker");
-    if (B.modus !== "server" || !B.ik) { el.innerHTML = `<p class="klein">Lokale modus · zonder server is er geen aanmelding.</p>`; return; }
+    if (B.modus !== "server" || !B.ik) { el.innerHTML = `<p class="klein">Lokale modus · alles staat in deze browser, zonder aanmelding.</p>`; return; }
     el.innerHTML = `<div><b>${esc(B.ik.naam || B.ik.email)}</b><span>${esc(B.ik.email)} · ${B.ik.rol}</span></div>
       <button type="button" id="afmelden" title="Afmelden">${ic("uit")}<span class="sr">Afmelden</span></button>`;
     $("#afmelden").onclick = async () => { await vraag("/api/afmelden", { method: "POST" }).catch(() => {}); location.reload(); };

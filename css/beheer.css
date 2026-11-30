@@ -93,7 +93,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 
 /* chips (filters, leerjaren) */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.chipgroep { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: var(--wit); border: 1px solid var(--lijn); }
+.chipgroep { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: none; border: 1px solid #b8bfc0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #868e90; background: var(--wit); border-radius: 999px; padding: 5px 11px; font-size: .82rem; color: var(--inkt); }
 .chip:hover { border-color: var(--inkt); }
 .chip.aan { background: var(--kortrijk-donkergrijs); border-color: var(--kortrijk-donkergrijs); color: #fff; font-weight: 600; }
@@ -160,16 +160,26 @@ body.paneel-open .beheer .hoofd, body.paneel-open .hoofd { padding-right: 460px;
 .paneelacties button { display: inline-flex; gap: 6px; align-items: center; border: 1px solid #868e90; background: var(--wit); border-radius: 999px; padding: 8px 14px; font-size: .84rem; }
 
 /* ---------- tabellen ---------- */
-.matrixwrap, .tabelwrap { overflow: auto; border-radius: var(--r); border: 1px solid var(--lijn); }
+.matrixwrap { overflow: auto; border-radius: var(--r); border: 1px solid var(--lijn); }
 .tabelwrap { max-height: calc(100vh - 150px); }
-table.data { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .84rem; }
-table.data thead th { position: sticky; top: 0; background: var(--vlak); text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--grijs); padding: 8px 6px; z-index: 3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-table.data td { border-bottom: 1px solid var(--lijn); padding: 3px 4px; vertical-align: middle; overflow: hidden; }
-table.data input:not([type="checkbox"]), table.data select { display: block; width: 100%; min-width: 0; border: 1px solid transparent; border-bottom-color: #868e90; border-radius: 8px; padding: 6px; margin: 0; background-color: transparent; color: var(--inkt); font-size: .84rem; }
-table.data select { -webkit-appearance: none; appearance: none; padding-right: 20px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6466' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 5px center; background-size: 11px; text-overflow: ellipsis; }
-table.data input:hover, table.data select:hover { border-color: var(--lijn); background-color: var(--wit); }
-table.data input:focus, table.data select:focus { border-color: #0065b0; background-color: var(--wit); outline: 2px solid #0065b0; outline-offset: 0; }
-table.data input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--kortrijk-donkergrijs); }
+/* Tabellen in rekenblad-stijl: elk vakje is een veld, zonder lijntjes onder elk veld */
+table.data { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font-size: .86rem; background: var(--wit); }
+table.data th, table.data td { border-right: 1px solid #dfe3e3; border-bottom: 1px solid #dfe3e3; }
+table.data tr > :last-child { border-right: 0; }
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data thead th { position: sticky; top: 0; z-index: 3; background: #f2f3f3; text-align: left; font-size: .76rem; font-weight: 700; color: var(--grijs); padding: 9px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .01em; }
+table.data td { padding: 0; vertical-align: middle; overflow: hidden; height: 40px; }
+table.data tbody tr:hover td { background-color: #fafbfb; }
+table.data input:not([type="checkbox"]), table.data select { display: block; width: 100%; height: 40px; min-width: 0; border: 0; border-radius: 0; padding: 0 10px; margin: 0; background-color: transparent; color: var(--inkt); font-size: .86rem; }
+table.data input::placeholder { color: #8a9294; }
+table.data select { -webkit-appearance: none; appearance: none; padding-right: 26px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a9294' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; background-size: 11px; text-overflow: ellipsis; cursor: pointer; }
+table.data input:hover, table.data select:hover { background-color: #f2f3f3; }
+table.data input:focus, table.data select:focus { background-color: var(--wit); outline: 2px solid #0065b0; outline-offset: -2px; }
+table.data td > span:not(.celbez), table.data td.tekst { padding: 0 10px; }
+table.data td.midden { text-align: center; }
+table.data input[type="checkbox"] { width: 18px; height: 18px; margin: 0 auto; display: block; accent-color: var(--kortrijk-donkergrijs); cursor: pointer; }
+table.data .ikoon { width: 30px; height: 30px; }
+.tabelwrap, .lptabelwrap { border: 1px solid #dfe3e3; border-radius: var(--r-klein); overflow: auto; background: var(--wit); }
 .lessentabel { min-width: 1380px; }
 .lessentabel col.kol-actie { width: 42px; } .lessentabel col.kol-actie2 { width: 76px; }
 .lessentabel col.kol-kort { width: 110px; } .lessentabel col.kol-tekst { width: 160px; } .lessentabel col.kol-mid { width: 130px; } .lessentabel col.kol-smal { width: 72px; }
@@ -191,9 +201,11 @@ table.data input[type="checkbox"] { width: 18px; height: 18px; accent-color: var
 .lpveld input.smal, input.smal { width: 5rem; }
 .lpveld input.breed { width: min(42rem, 70vw); }
 .lprichting { background: var(--vlak); border-radius: var(--r-klein); padding: 10px 12px; display: grid; gap: 8px; }
-.lptabel { background: var(--wit); border-radius: 10px; }
+.lptabel { background: var(--wit); }
 .lptabel th:nth-child(1) { width: 22%; } .lptabel th:nth-child(2) { width: 15%; } .lptabel th:nth-child(4) { width: 90px; } .lptabel th:nth-child(5) { width: 80px; } .lptabel th:nth-child(6) { width: 62px; } .lptabel th:nth-child(7) { width: 46px; }
-.lptabel thead th { position: static; }
+table.lptabel thead th { position: static; }
+.lptabelwrap { overflow: hidden; }
+.lptabel { border-radius: 0; }
 
 /* locaties */
 .loclijst { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }

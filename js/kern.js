@@ -288,7 +288,7 @@
   }
 
   // Publieke versie: zonder interne notities
-  function publiek(J) { const k = JSON.parse(JSON.stringify(J)); k.lessen.forEach((l) => delete l.notitie); return k; }
+  function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; k.lessen.forEach((l) => delete l.notitie); return k; }
 
   if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
   else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };

@@ -1,0 +1,16 @@
+{
+  // Roosterwijzer op Cloudflare Workers. Zie README › Installeren op Cloudflare.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "roosterwijzer",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/data/rooster.js"]
+  },
+  // Zonder "id" maakt Cloudflare de opslag zelf aan bij de eerste deploy.
+  "kv_namespaces": [{ "binding": "ROOSTER" }],
+  "vars": { "MAGIC_LINK": "uit" },
+  "observability": { "enabled": true }
+}

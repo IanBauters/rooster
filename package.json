@@ -1,0 +1,7 @@
+{
+  "name": "roosterwijzer",
+  "private": true,
+  "description": "Roosterwijzer · Conservatorium Kortrijk",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.45.0" }
+}

@@ -87,16 +87,16 @@
         <div class="lprij">${veld(`${g.id}|info`, g.info, "Uitleg voor leerlingen", 'class="breed"')}</div>
         ${g.richtingen.map((r) => `<div class="lprichting">
           <div class="lprij">${veld(`${g.id}|${r.id}|naam`, r.naam, "Richting")}${g.richtingen.length > 1 ? `<button type="button" class="tekstknop" data-rweg="${g.id}|${r.id}" data-f="rw-${g.id}-${r.id}">${ic("kruis")} Richting weg</button>` : ""}</div>
-          <table class="data lptabel"><caption class="sr">Onderdelen van ${esc(g.naam)} ${esc(r.naam)}</caption>
+          <div class="lptabelwrap"><table class="data lptabel"><caption class="sr">Onderdelen van ${esc(g.naam)} ${esc(r.naam)}</caption>
             <thead><tr><th scope="col">Onderdeel</th><th scope="col">Soort</th><th scope="col">Vakken (lesnamen, met komma's)</th><th scope="col">Duur (min)</th><th scope="col">Optioneel</th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
             <tbody>${r.onderdelen.map((o) => { const p = `${g.id}|${r.id}|${o.id}`; const n = tel(g, r, o); return `<tr>
               <td><input data-lp="${p}|label" data-f="lp-${p}|label" value="${esc(o.label)}" aria-label="Naam onderdeel"></td>
               <td><select data-lp="${p}|soort" data-f="lp-${p}|soort" aria-label="Soort ${esc(o.label)}"><option value="groep" ${o.soort === "groep" ? "selected" : ""}>Groepsles</option><option value="individueel" ${o.soort === "individueel" ? "selected" : ""}>Individueel</option></select></td>
               <td><input data-lp="${p}|vakken" data-f="lp-${p}|vakken" value="${esc(o.vakken.join(", "))}" aria-label="Vakken ${esc(o.label)}" placeholder="${o.soort === "individueel" ? "leeg = alle instrumenten" : "bv. MCV"}"></td>
               <td><input data-lp="${p}|duur" data-f="lp-${p}|duur" value="${o.duur}" inputmode="numeric" aria-label="Duur ${esc(o.label)}" class="smal"></td>
-              <td><input type="checkbox" data-lp="${p}|optioneel" data-f="lp-${p}|optioneel" ${o.optioneel ? "checked" : ""} aria-label="${esc(o.label)} is optioneel"></td>
-              <td><span class="${n ? "" : "zacht"}">${n}</span></td>
-              <td><button type="button" class="ikoon" data-oweg="${p}" data-f="ow-${p}" title="Onderdeel verwijderen">${ic("vuilbak")}<span class="sr">${esc(o.label)} verwijderen</span></button></td></tr>`; }).join("")}</tbody></table>
+              <td class="midden"><input type="checkbox" data-lp="${p}|optioneel" data-f="lp-${p}|optioneel" ${o.optioneel ? "checked" : ""} aria-label="${esc(o.label)} is optioneel"></td>
+              <td class="midden"><span class="${n ? "" : "zacht"}">${n}</span></td>
+              <td class="midden"><button type="button" class="ikoon" data-oweg="${p}" data-f="ow-${p}" title="Onderdeel verwijderen">${ic("vuilbak")}<span class="sr">${esc(o.label)} verwijderen</span></button></td></tr>`; }).join("")}</tbody></table></div>
           <button type="button" class="tekstknop" data-onieuw="${g.id}|${r.id}" data-f="on-${g.id}-${r.id}">${ic("plus")} Onderdeel toevoegen</button>
         </div>`).join("")}
         <button type="button" class="tekstknop" data-rnieuw="${g.id}" data-f="rn-${g.id}">${ic("plus")} Richting toevoegen</button>

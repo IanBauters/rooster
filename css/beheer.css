@@ -365,8 +365,8 @@ table.lptabel thead th { position: static; }
 @media print { .afdrukkop .naam { color: #1d1d1b; } .afdrukkop .naam span { display: block; } }
 
 /* leerkrachten */
-.lktabel { min-width: 1150px; }
-.lktabel col.kol-naam { width: 17%; } .lktabel col.kol-dom { width: 230px; } .lktabel col.kol-vak { width: auto; } .lktabel col.kol-mail { width: 18%; } .lktabel col.kol-info { width: 17%; } .lktabel col.kol-act { width: 84px; }
+.lktabel { min-width: 900px; }
+.lktabel col.kol-naam { width: 17%; } .lktabel col.kol-dom { width: 230px; } .lktabel col.kol-vak { width: auto; } .lktabel col.kol-info { width: 22%; } .lktabel col.kol-act { width: 84px; }
 .minichips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
 .lktabel td.tekst small { display: inline; }
 .chip.sterk { border-color: var(--kortrijk-donkergrijs); font-weight: 700; }

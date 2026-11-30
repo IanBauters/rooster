@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Roosterwijzer · Muziek · Conservatorium Kortrijk</title>
+  <title>Roosterwijzer · Conservatorium Kortrijk</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
@@ -30,6 +30,7 @@
 
     <!-- Rechterkolom: rooster -->
     <main class="hoofd" id="hoofd">
+      <p id="voorbeeldbalk" class="voorbeeldbalk" role="status" hidden></p>
       <header class="hoofdkop">
         <div class="titelblok">
           <h2 data-t="jouw_lesweek" tabindex="-1"></h2>
@@ -40,13 +41,9 @@
           <button type="button" data-weergave="week"><span data-t="week"></span></button>
           <button type="button" data-weergave="lijst"><span data-t="lijst"></span></button>
         </div>
-
-        <div id="voorstelnav" class="voorstelnav" hidden>
-          <button type="button" id="vprev" class="rond" aria-label="Vorig voorstel"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-          <span id="vlabel" class="vlabel" aria-live="polite"></span>
-          <button type="button" id="vnext" class="rond" aria-label="Volgend voorstel"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
-        </div>
       </header>
+
+      <section id="voorstellen" class="voorstellen" aria-label="Voorstellen" hidden></section>
 
       <div class="balk">
         <div id="statistiek" class="statistiek"></div>
@@ -70,7 +67,7 @@
   <div id="pop" class="pop" role="dialog" aria-modal="false" hidden></div>
 
   <script src="data/rooster.js"></script>
-  <script src="data/leerplan.js"></script>
+  <script src="js/kern.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
 </body>

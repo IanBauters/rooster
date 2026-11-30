@@ -1,127 +1,151 @@
-# Roosterwijzer – Muziek, Conservatorium Kortrijk
+# Roosterwijzer · Conservatorium Kortrijk
 
-Twee delen:
+Een website waarmee leerlingen en ouders een lesweek zonder overlap vinden, en een
+beheerpagina waarmee het secretariaat de roosters van **Muziek, Woord en Dans** opbouwt.
 
-- **`index.html` – publieke site.** Een leerling (of ouder) stelt in 5 stappen een
-  lesweek samen zonder overlap.
-- **`beheer.html` – beheer.** Hier bouw je de roosters. Overlappingen en slechte
-  matches zie je meteen.
+- **`index.html` – publieke site.** Leerlingen kiezen wat ze volgen (één of meer domeinen),
+  hun leerjaar, instrument, wanneer en waar ze kunnen. Ze krijgen meteen voorstellen,
+  bovenaan als kaartjes, en kunnen per les een ander moment kiezen.
+- **`beheer.html` – beheer.** Hier maak je elke les zelf aan, in een tabel of door te slepen
+  in het weekrooster. Je werkt aan een nieuw schooljaar zonder dat iemand het ziet, en
+  publiceert het pas als het klaar is.
 
-## 1. Publieke site
-- Links staan 5 stappen: voor wie, welk jaar, wat, wanneer, waar.
-- Zodra het instrument gekozen is, toont de site het beste weekrooster. Met de pijltjes
-  blader je door de andere voorstellen. Klik op een les om een ander moment te kiezen.
-- **Instrumentles = één blok.** Het rooster toont de volledige periode waarin de
-  leerkracht aanwezig is, zonder geschat uur. Leerlingen die al les volgen, kiezen eerst.
-  Het exacte uur spreekt de leerkracht af. Een bepaald uur is dus niet gegarandeerd.
-  Voorstellen met meer vrije tijd binnen het blok krijgen voorrang.
-- Weergave Week of Lijst (gsm), afdrukken, agenda-export (.ics), deelbare link.
+Er zijn geen externe bibliotheken en er is geen build-stap.
 
-## 2. Beheer
-| Onderdeel | Wat je er doet |
-|---|---|
-| **Overzicht** | Alle problemen, met fouten (rood) en aandachtspunten (geel). Klik op een probleem om naar de les te springen. |
-| **Matchmatrix** | Per leerjaar: kan een leerling uit groep X instrument Y volgen? Het getal = aantal combineerbare instrumentblokken (incl. reistijd, en in de 3e graad een passend ensemble). |
-| **Weekbeeld** | De week van één leerkracht, locatie of leerjaar. Overlappingen staan naast elkaar en zijn rood omrand. |
-| **Lessen** | Tabellen per soort les: rechtstreeks bewerken, rij toevoegen, dupliceren, verwijderen, zoeken. |
-| **Locaties en reistijd** | Namen van locaties en de geschatte reistijd tussen locaties. |
+## 1. Beheer
 
-Wat wordt gecontroleerd:
-- een leerkracht op twee plaatsen tegelijk;
-- twee groepslessen tegelijk;
-- een groepsles binnen het eigen aanwezigheidsblok (minder uren voor individuele les);
-- te weinig reistijd tussen locaties;
-- groepen en instrumenten die niet te combineren zijn;
-- lesmomenten van één groep die botsen;
-- ontbrekende gegevens (uur, dag, locatie, leerkracht, leerjaar);
-- dubbele regels;
-- gelijkaardige namen (tikfout?).
+### Schooljaren
+- **Nieuw schooljaar**: leeg (leerplan en locaties van het vorige jaar worden overgenomen,
+  de lessen niet) of een kopie van een bestaand jaar met alle lessen.
+- Een nieuw jaar is een **concept**: het wordt automatisch bewaard, maar niemand buiten
+  het beheer ziet het. Met **Voorbeeld** bekijk je de publieke site met dat concept.
+- **Publiceren** vraagt vijf bevestigingen na elkaar (de laatste: de naam van het jaar
+  typen). Het jaar dat dan publiek stond, gaat naar het archief. Er wordt eerst een
+  back-up van gemaakt, die meteen gedownload wordt; er staat ook een downloadknop.
+- Aan het gepubliceerde jaar kan je verder werken, maar dan bewaar je met een klik
+  (**Bewaren (meteen publiek)**), omdat elke wijziging meteen zichtbaar is.
 
-**Voorbeeld** opent de publieke site met je niet-bewaarde wijzigingen.
+### Lessen maken
+Het rooster start leeg. Elke les maak je zelf:
+- **Weekrooster**: dubbelklik op een lege plek, of kies **Nieuwe les**. Sleep een les naar
+  een ander uur of een andere dag; sleep de onderrand om de duur te wijzigen.
+  Met het toetsenbord: Enter opent de les, Alt + pijltjes verplaatst een kwartier of een
+  dag, Alt + Shift + pijltjes wijzigt de duur.
+- **Lessen**: alle lessen in één tabel, te sorteren en meteen aan te passen.
+- Een klik op een les opent het **bewerkpaneel**: domein, groeps- of individuele les, vak,
+  instrument, leerjaren, richting, groep, reeks, dag en uren, locatie, leerkracht,
+  bezetting en een interne notitie (die komt niet op de publieke site).
+- **Reeks**: lessen met dezelfde reeks horen samen (bv. MCV op dinsdag én donderdag).
+- **Individuele les**: vul de periode in waarin de leerkracht lesgeeft. Leerlingen zien
+  het hele blok; het precieze uur wordt later afgesproken.
 
-### Twee manieren van werken
-**a) Lokaal, zonder server.** Dubbelklik `beheer.html`. Wijzigingen blijven in deze
-browser bewaard. Met **Download rooster.js** krijg je het nieuwe databestand. Vervang
-daarmee `data/rooster.js` om het te publiceren.
+### Bezetting
+Per les duid je aan hoe vol ze is, zoals de bezettingsaanduiding van de NMBS:
+groen (veel plaats), geel (enkele plaatsen bezet), oranje (bijna volzet) en rood
+(volzet). **Volzet sluit de les**: ze verschijnt niet meer op de publieke site.
+Drukkere lessen komen lager in de voorstellen.
 
-**b) Op de Synology, met server.** Je meldt je aan met een wachtwoord.
-**Bewaren en publiceren** zet het rooster meteen live voor iedereen. Bij elke keer
-bewaren maakt de server een back-up. Onder Overzicht → Vorige versies zet je een
-vorige versie terug.
+### Ongedaan maken
+Elke wijziging kan je ongedaan maken en opnieuw doen (tot 40 stappen), met de knoppen
+in de zijbalk of met Ctrl/Cmd+Z en Ctrl/Cmd+Shift+Z.
 
-## 3. Installeren op de Synology (Docker via Taakplanner)
-1. Installeer **Container Manager** in het Pakketcentrum.
-2. Maak de map `docker/roosterwijzer/app` aan en zet daarin de inhoud van deze zip.
-3. Open `synology/installeer.sh` en vul bij `WACHTWOORD=` een sterk wachtwoord in.
-   Pas eventueel `POORT` aan.
-4. Ga naar Configuratiescherm → Taakplanner → Maken → Geactiveerde taak →
-   Door gebruiker gedefinieerd script.
-   - Gebruiker: **root**
-   - Gebeurtenis: **Opstarten**
-   - Script: `sh /volume1/docker/roosterwijzer/app/synology/installeer.sh`
-5. Selecteer de taak en kies **Uitvoeren**.
+### Weekrooster: filters
+Domein, graad + leerjaar (meerdere tegelijk, bv. 2.1–2.4; een klik op "2e graad" kiest ze
+allemaal), locatie, groepslessen, individuele lessen, leerkracht en een zoekveld. Dezelfde
+filters werken in de lessentabel.
 
-- Publieke site: `http://<NAS>:8080`
-- Beheer: `http://<NAS>:8080/beheer.html` (gebruiker `beheer`)
+### Combinaties
+Hoe goed gaan twee domeinen samen, bv. muziek en dans? Voor elk leerjaar van het ene
+domein en elk leerjaar van het andere toont de tabel hoeveel lesgroepen nog met minstens
+één groep van het andere domein te combineren zijn, zonder overlap en met genoeg reistijd.
+Klik op een vakje voor de details. Individuele lessen en volzette groepen tellen niet mee.
 
-Een nieuwe versie installeren: vervang de inhoud van `app` en voer de taak opnieuw uit.
-Het rooster zelf staat apart in `docker/roosterwijzer/data` en blijft dus bewaard.
+### Overzicht
+Problemen (onvolledige lessen, leerkrachten op twee plaatsen tegelijk, groepslessen die
+altijd botsen) en punten om na te kijken (te weinig reistijd, lessen die bij geen
+onderdeel van het leerplan passen en dus niet zichtbaar zijn, leerjaren waarvoor nog niet
+alle lessen bestaan). Klik op een melding om de les te openen.
 
-Wil je het van buiten het schoolnetwerk bereiken, zet er dan een reverse proxy met
-HTTPS voor (DSM → Aanmeldingsportaal → Geavanceerd → Reverse proxy). Zonder HTTPS
-gaat het wachtwoord onversleuteld over het netwerk.
+### Leerplan en locaties
+Per domein en graad: leerjaren, richtingen en onderdelen. Een onderdeel zegt welke
+vakken (lesnamen) erbij horen. De publieke site zoekt per onderdeel de lessen met hetzelfde
+domein, een vak uit de lijst en het juiste leerjaar. **Het meegeleverde leerplan is een
+voorbeeld**: pas het aan naar het echte leerplan. Bij Locaties stel je lesplaatsen en
+reistijden in.
 
-## 4. Bestanden
-| Bestand | Inhoud |
-|---|---|
-| `data/rooster.json` / `data/rooster.js` | Het rooster (de .js is wat de site laadt; de server maakt die zelf aan) |
-| `data/leerplan.js` | Wat een leerling per graad/leerjaar/richting volgt |
-| `js/app.js`, `js/i18n.js`, `css/app.css` | Publieke site |
-| `js/beheer.js`, `css/beheer.css` | Beheer |
-| `js/formaat.js` | Leesbare opmaak van het databestand |
-| `server/server.js`, `Dockerfile`, `synology/installeer.sh` | Server (Node.js, geen extra pakketten) |
+### Afdrukken / PDF
+Weekrooster, lessen, combinaties en het overzicht hebben een knop **Afdrukken / PDF**.
+Kies in het afdrukvenster "Bewaar als PDF". Het weekrooster wordt per dag als tabel
+afgedrukt, met de gekozen filters.
 
-## 5. Huisstijl Kortrijk
-Volgens het huisstijlhandboek (versie juni 2021) is het Conservatorium een stadsdienst.
-- **Naam:** "Conservatorium Kortrijk" in Exo 2 Bold, op twee regels, bovenaan de zijbalk.
-- **Kleuren:**
-  - rood `#e30613` (Pantone 485) enkel voor titels (knoppen en keuzes zijn neutraal: wit op de zijbalk, donkergrijs op de witte pagina);
-  - donkergrijs `#394346` voor tekst;
-  - zwart `#1d1d1b` voor de zijbalk;
-  - de lesvlakken zijn 25%-gradaties van secundaire kleuren.
-- **Lettertypes:** Exo 2 (primair) en Open Sans (langere teksten), meegeleverd in `fonts/`
-  (SIL Open Font License).
+### Gebruikers en aanmelden
+Op de server meld je aan met je e-mailadres.
+- De eerste keer dat je `beheer.html` opent, vul je je e-mailadres in: je wordt de eerste
+  **beheerder**. Daarna voeg je anderen toe bij **Gebruikers**.
+- **Beheerders** kunnen publiceren en gebruikers beheren; **redacteurs** kunnen roosters
+  maken en aanpassen.
+- **Aanmelden met een link per e-mail is ingebouwd, maar staat uit.** Voorlopig volstaat
+  een e-mailadres dat bij Gebruikers staat. Zet `MAGIC_LINK="aan"` in het
+  installatiescript zodra er een mailserver gekoppeld is. Tot dan komen de links in
+  `data/mail-uitbox.log` en in het logboek van de container; het versturen zelf moet nog
+  gekoppeld worden (functie `verstuurLink` in `server/server.js`).
+- Let op: zolang de link per e-mail uit staat, kan iedereen die een geldig e-mailadres
+  kent, aanmelden. Zet de site dus nog niet open voor het internet.
 
-## 6. Toegankelijkheid
-Gecontroleerd met:
-- **axe-core** (WCAG 2.1 AA) op 1440, 1024 en 390 px breed: geen meldingen.
-- **Toetsenbordtests** (eigen script):
-  - bij het kiezen in de stappen blijft de focus op het gekozen veld;
-  - Enter op een les opent het detailvenster met de focus erin;
-  - Escape sluit het en zet de focus terug op de les.
-- **Contrast van bedieningselementen en focusranden** (WCAG 1.4.11, minimaal 3:1):
-  - focusrand wit op de donkere zijbalk, blauw `#0065b0` op de witte pagina;
-  - schakelaars en invulvelden met een zichtbare rand.
-- **Herschikken op 320 px breed:** geen horizontaal scrollen.
-- **Geen automatische sprong** naar een volgende stap bij het kiezen van een waarde (WCAG 3.2.2).
+## 2. Twee manieren om te werken
 
-Nog niet getest met echte hulpmiddelen. Graad dat na met VoiceOver op Mac/iPhone en
-met de zoom van Safari op 200 %. Automatische tests vangen niet alles.
+**a) Lokaal, zonder server** (bv. via GitHub Pages of door `beheer.html` te openen).
+Alles blijft in deze browser. Er is geen aanmelding. Publiceren downloadt `rooster.js`:
+zet dat bestand in de map `data/` van de website. Je krijgt ook automatisch een back-up
+van het vorige jaar.
 
-## 7. Na te kijken met het conservatorium
-1. Instrumentencarrousel: nu enkel als richting in 2.1.
-2. Vierde graad, PAD en derde graad volwassenen: vakkenpakket aangenomen.
-3. Kleine ensembles: de dag stond in de pdf verschoven. De rijen staan gemarkeerd als
-   "Nakijken". Het beheer toont dat twee ervan botsen met een ander ensemble van
-   dezelfde leerkracht (P. De Block, zaterdag).
-4. "Groepsmusiceren – Jong Talent" heeft geen leesbare dag en is niet opgenomen.
-5. De reistijden zijn schattingen. Het beheer meldt 3 leerkrachten met maar 15 minuten
-   tussen twee locaties.
+**b) Op de Synology, met server.** Alles staat op de NAS, met aanmelding, gebruikers
+en back-ups.
+1. Installeer **Container Manager** in DSM.
+2. Zet de inhoud van deze map in `/volume1/docker/roosterwijzer/app`.
+3. Open `synology/installeer.sh` en kies de poort en (later) de instelling voor de link per e-mail.
+4. **Configuratiescherm › Taakplanner › Maken › Geactiveerde taak › Door gebruiker
+   gedefinieerd script**. Gebruiker `root`, gebeurtenis `Opstarten`, script:
+   `sh /volume1/docker/roosterwijzer/app/synology/installeer.sh`
+5. Voer de taak één keer handmatig uit.
 
-## 8. Taal (Frans)
-Vertaald, maar standaard uit (`window.TALEN_ACTIEF = ["nl"]` in `js/i18n.js`).
+- Publieke site: `http://<NAS>:8080/`
+- Beheer: `http://<NAS>:8080/beheer.html`
+- Gegevens: `/volume1/docker/roosterwijzer/data` (`store.json` met alle schooljaren,
+  `gebruikers.json`, en `backups/` met een kopie bij publiceren en hoogstens om de 10
+  minuten bij bewaren).
 
-Het conservatorium is een stedelijke dienst in het Nederlandse taalgebied. Andere talen
-mogen daar enkel uitzonderlijk, als gemarkeerde vertaling, voor een specifiek doelpubliek
-(adviezen van de Vaste Commissie voor Taaltoezicht). Leg het voor aan de juridische
-dienst van de stad voor je het aanzet.
+Gebruik voor de echte site HTTPS (bv. via de omgekeerde proxy van DSM) en zet dan
+`COOKIE_SECURE=aan`.
+
+## 3. Bestanden
+
+| Bestand | Wat |
+| --- | --- |
+| `index.html`, `js/app.js`, `css/app.css` | Publieke site |
+| `beheer.html`, `css/beheer.css` | Beheer |
+| `js/beheer.js` | Beheer: opslag, aanmelden, ongedaan maken, menu |
+| `js/beheer-week.js` | Filters, weekrooster met slepen, bewerkpaneel |
+| `js/beheer-tabellen.js` | Lessentabel, leerplan, locaties |
+| `js/beheer-analyse.js` | Overzicht, combinaties, schooljaren & publiceren, gebruikers |
+| `js/kern.js` | Rekenkern (opties, plannen, voorstellen), gedeeld door site, beheer en server |
+| `js/formaat.js` | Maakt `data/rooster.js` leesbaar |
+| `js/i18n.js` | Teksten NL/FR |
+| `data/rooster.js` | Het gepubliceerde schooljaar (leeg tot je publiceert) |
+| `server/server.js` | Server (Node.js, geen extra pakketten) |
+| `Dockerfile`, `synology/installeer.sh` | Installatie op de Synology |
+
+## 4. Huisstijl en toegankelijkheid
+Huisstijl Stad Kortrijk: rood enkel voor titels, donkergrijze tekst, Exo 2 en Open Sans
+(meegeleverd in `fonts/`), lesvlakken in 25%-tinten van de secundaire kleuren.
+
+Beide pagina's zijn getest met axe-core (WCAG 2.1 AA) in Chrome, zonder meldingen, en met
+het toetsenbord (stappen, detailvenster, bewerkpaneel, slepen met Alt + pijltjes,
+dialoogvensters). Niet getest: schermlezers (VoiceOver, NVDA) en Safari. De bezetting
+staat er altijd ook in tekst bij (zichtbaar of voor schermlezers), want geel op wit is
+op zich te weinig contrast.
+
+## 5. Taal
+De Franse vertaling staat uit (`window.TALEN_ACTIEF = ["nl"]` in `js/i18n.js`), tot de
+taalwetgeving voor een stedelijke dienst nagekeken is. De nieuwe teksten van deze
+versie hebben nog geen Franse vertaling.

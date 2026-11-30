@@ -1,0 +1,149 @@
+/*
+  Roosterwijzer – beheer: lessentabel, leerplan en locaties
+*/
+(function () {
+  "use strict";
+  const RW = window.RW, BH = window.BH;
+  const { B, J, $, $$, esc, ic, bezettingHtml, wijzig, toast } = BH;
+
+  // ---------- lessen als tabel ----------
+  const KOLOMMEN = [
+    { v: "domein", t: "Domein", k: "kol-kort" }, { v: "soort", t: "Soort", k: "kol-kort" }, { v: "vak", t: "Vak", k: "kol-tekst" },
+    { v: "instrument", t: "Instrument", k: "kol-mid" }, { v: "leerjaren", t: "Leerjaren", k: "kol-mid" }, { v: "groep", t: "Groep", k: "kol-smal" },
+    { v: "reeks", t: "Reeks", k: "kol-smal" }, { v: "dag", t: "Dag", k: "kol-smal" }, { v: "van", t: "Van", k: "kol-smal" }, { v: "tot", t: "Tot", k: "kol-smal" },
+    { v: "loc", t: "Locatie", k: "kol-mid" }, { v: "lkr", t: "Leerkracht", k: "kol-tekst" }, { v: "bezetting", t: "Bezetting", k: "kol-mid" }
+  ];
+  function sorteer(lessen) {
+    const s = B.sorteer || { v: "dag", r: 1 };
+    const w = (l) => s.v === "dag" ? RW.DAGEN.indexOf(l.dag) * 2000 + (RW.toMin(l.van) || 0) : s.v === "van" || s.v === "tot" ? RW.toMin(l[s.v]) || 0 : s.v === "leerjaren" ? (l.leerjaren || []).join(",") : s.v === "bezetting" ? RW.BEZETTING[l.bezetting]?.niveau || 0 : String(l[s.v] || "").toLowerCase();
+    return [...lessen].sort((a, b) => { const x = w(a), y = w(b); return (x < y ? -1 : x > y ? 1 : 0) * s.r; });
+  }
+  function lessenTabel(el) {
+    const j = J();
+    const lessen = sorteer(j.lessen.filter((l) => BH.filterLes(l)));
+    const s = B.sorteer || { v: "dag", r: 1 };
+    const opt = (lijst, w) => lijst.map(([v, t]) => `<option value="${esc(v)}" ${v === w ? "selected" : ""}>${esc(t)}</option>`).join("");
+    const cel = (l, k) => {
+      const id = `t-${l.id}-${k.v}`, lab = `${k.t} van ${l.vak || "les"} ${l.dag} ${l.van}`;
+      const sel = (lijst) => `<select data-id="${l.id}" data-v="${k.v}" data-f="${id}" aria-label="${esc(lab)}">${opt(lijst, l[k.v])}</select>`;
+      switch (k.v) {
+        case "domein": return sel(Object.entries(j.domeinen).map(([x, d]) => [x, d.naam]));
+        case "soort": return sel([["groep", "Groep"], ["individueel", "Individueel"]]);
+        case "dag": return sel(RW.DAGEN.map((d) => [d, RW.DAGNAAM[d].slice(0, 2)]));
+        case "loc": return sel(Object.entries(j.locaties).map(([x, d]) => [x, d.naam]));
+        case "bezetting": return `<span class="celbez">${bezettingHtml(l.bezetting, false)}${sel(Object.entries(RW.BEZETTING).map(([x, d]) => [x, d.naam]))}</span>`;
+        case "leerjaren": return `<input data-id="${l.id}" data-v="leerjaren" data-f="${id}" aria-label="${esc(lab)}" value="${esc((l.leerjaren || []).join(", "))}">`;
+        case "instrument": return l.soort === "individueel" ? `<input data-id="${l.id}" data-v="instrument" data-f="${id}" aria-label="${esc(lab)}" value="${esc(l.instrument)}">` : `<span class="zacht">–</span>`;
+        default: return `<input data-id="${l.id}" data-v="${k.v}" data-f="${id}" aria-label="${esc(lab)}" value="${esc(l[k.v])}" ${k.v === "van" || k.v === "tot" ? 'inputmode="numeric" maxlength="5"' : ""}>`;
+      }
+    };
+    const fouten = new Set(BH.analyse(j).filter((p) => p.ernst === "fout").flatMap((p) => p.lessen || []));
+    el.innerHTML = `<header class="bkop"><div><h2>Lessen</h2><p>Alle lessen van ${esc(j.naam)} in één tabel. Pas een veld aan en druk Enter of Tab; elke wijziging kan je ongedaan maken.</p></div>
+      <div class="acties"><button type="button" id="t-nieuw" class="donker" data-f="t-nieuw">${ic("plus")} Nieuwe les</button><button type="button" id="t-print" data-f="t-print">${ic("print")} Afdrukken / PDF</button></div></header>
+      ${BH.filterHtml(j)}
+      <p class="resultaat" aria-live="polite"><b>${lessen.length}</b> van ${j.lessen.length} lessen · ${esc(BH.filterSamenvatting(j))}</p>
+      ${lessen.length ? `<div class="tabelwrap"><table class="data lessentabel">
+        <caption class="sr">Lessen, ${lessen.length} rijen</caption>
+        <colgroup><col class="kol-actie">${KOLOMMEN.map((k) => `<col class="${k.k}">`).join("")}<col class="kol-actie2"></colgroup>
+        <thead><tr><th scope="col"><span class="sr">Openen</span></th>${KOLOMMEN.map((k) => `<th scope="col" aria-sort="${s.v === k.v ? (s.r > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sorteer" data-sorteer="${k.v}" data-f="s-${k.v}">${k.t}${s.v === k.v ? (s.r > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}<th scope="col"><span class="sr">Acties</span></th></tr></thead>
+        <tbody>${lessen.map((l) => `<tr class="${fouten.has(l.id) ? "metfout" : ""}">
+          <td><button type="button" class="ikoon" data-open="${l.id}" data-f="o-${l.id}" title="Openen in het paneel">${ic("oog")}<span class="sr">Openen: ${esc(l.vak)}</span></button></td>
+          ${KOLOMMEN.map((k) => `<td class="veld-${k.v}">${cel(l, k)}</td>`).join("")}
+          <td class="rijacties"><button type="button" class="ikoon" data-kopie="${l.id}" data-f="k-${l.id}" title="Dupliceren">${ic("kopie")}<span class="sr">Dupliceren: ${esc(l.vak)}</span></button><button type="button" class="ikoon" data-weg="${l.id}" data-f="w-${l.id}" title="Verwijderen">${ic("vuilbak")}<span class="sr">Verwijderen: ${esc(l.vak)}</span></button></td>
+        </tr>`).join("")}</tbody></table></div>` : `<div class="leegstaat">${ic("lijst", "groot")}<div><b>${j.lessen.length ? "Geen lessen met deze filters" : "Nog geen lessen"}</b><p>${j.lessen.length ? "Wis een paar filters." : "Begin met een eerste les. Elke les maak je zelf aan."}</p></div></div>`}`;
+    BH.bindFilters(el, j);
+    $("#t-nieuw").onclick = () => BH.nieuweLes({});
+    $("#t-print").onclick = () => BH.afdrukken("Lessen", BH.printLijst(lessen, j));
+    $$("[data-sorteer]", el).forEach((b) => (b.onclick = () => { const v = b.dataset.sorteer; B.sorteer = { v, r: s.v === v ? -s.r : 1 }; BH.render(); }));
+    $$("[data-id]", el).forEach((v) => (v.onchange = () => {
+      const l = j.lessen.find((x) => x.id === v.dataset.id);
+      let w = v.value.trim();
+      if (v.dataset.v === "leerjaren") w = w.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+      if (v.dataset.v === "van" || v.dataset.v === "tot") { const m = w.match(/^(\d{1,2})[:.u]?(\d{2})?$/); if (m) w = RW.fmt(+m[1] * 60 + +(m[2] || 0)); }
+      wijzig(`${v.dataset.v} van ${l.vak || "les"}`, (jj) => { jj.lessen.find((x) => x.id === l.id)[v.dataset.v] = w; });
+    }));
+    $$("[data-open]", el).forEach((b) => (b.onclick = () => BH.openPaneel(b.dataset.open, b)));
+    $$("[data-kopie]", el).forEach((b) => (b.onclick = () => { const l = j.lessen.find((x) => x.id === b.dataset.kopie); const k = { ...JSON.parse(JSON.stringify(l)), id: RW.uid() }; wijzig("les gedupliceerd", (jj) => jj.lessen.push(k)); toast("Kopie gemaakt."); }));
+    $$("[data-weg]", el).forEach((b) => (b.onclick = () => { const l = j.lessen.find((x) => x.id === b.dataset.weg); wijzig(`${l.vak || "les"} verwijderd`, (jj) => { jj.lessen = jj.lessen.filter((x) => x.id !== l.id); }); toast("Les verwijderd. Ongedaan maken kan."); $("#t-nieuw").focus(); }));
+  }
+
+  // ---------- leerplan ----------
+  function leerplan(el) {
+    const j = J();
+    const dom = B.lpDomein || "muziek";
+    const doel = B.lpDoel || "jongeren";
+    const graden = j.leerplan.graden.filter((g) => g.domein === dom && g.doelgroep === doel).sort((a, b) => a.graad - b.graad);
+    const veld = (pad, waarde, label, extra = "") => `<label class="lpveld"><span>${label}</span><input data-lp="${pad}" data-f="lp-${pad}" value="${esc(waarde)}" ${extra}></label>`;
+    const tel = (g, r, o) => j.lessen.filter((l) => g.leerjaren.some((x) => (l.leerjaren || []).includes(x)) && RW.lesPast(l, o, { domein: g.domein, lj: (l.leerjaren || []).find((x) => g.leerjaren.includes(x)), richting: r.id, ookVolzet: true })).length;
+    el.innerHTML = `<header class="bkop"><div><h2>Leerplan</h2><p>Wat een leerling per graad volgt. De publieke site zoekt per onderdeel de lessen met hetzelfde domein, een vak uit de lijst en het juiste leerjaar. Dit is een voorbeeld: pas het aan naar het echte leerplan.</p></div>
+      <div class="acties"><button type="button" id="lp-nieuw" class="donker" data-f="lp-nieuw">${ic("plus")} Graad toevoegen</button></div></header>
+      <div class="balkje">
+        <div class="segment" role="group" aria-label="Domein">${Object.entries(j.domeinen).map(([k, d]) => `<button type="button" class="${k === dom ? "aan" : ""}" aria-pressed="${k === dom}" data-lpdom="${k}" data-f="lpd-${k}">${esc(d.naam)}</button>`).join("")}</div>
+        <div class="segment" role="group" aria-label="Doelgroep">${[["jongeren", "Kinderen & jongeren"], ["volwassenen", "Volwassenen"]].map(([k, t]) => `<button type="button" class="${k === doel ? "aan" : ""}" aria-pressed="${k === doel}" data-lpdoel="${k}" data-f="lpg-${k}">${t}</button>`).join("")}</div>
+      </div>
+      ${graden.length ? graden.map((g) => `<section class="lpgraad" aria-labelledby="lpt-${g.id}">
+        <header><h3 id="lpt-${g.id}">${esc(g.naam)}</h3><button type="button" class="tekstknop gevaar" data-lpweg="${g.id}" data-f="lpw-${g.id}">${ic("vuilbak")} Graad verwijderen</button></header>
+        <div class="lprij">${veld(`${g.id}|naam`, g.naam, "Naam")}${veld(`${g.id}|graad`, g.graad, "Graad (getal)", 'inputmode="numeric" class="smal"')}${veld(`${g.id}|leerjaren`, g.leerjaren.join(", "), "Leerjaren", 'placeholder="2.1, 2.2, 2.3"')}</div>
+        <div class="lprij">${veld(`${g.id}|info`, g.info, "Uitleg voor leerlingen", 'class="breed"')}</div>
+        ${g.richtingen.map((r) => `<div class="lprichting">
+          <div class="lprij">${veld(`${g.id}|${r.id}|naam`, r.naam, "Richting")}${g.richtingen.length > 1 ? `<button type="button" class="tekstknop" data-rweg="${g.id}|${r.id}" data-f="rw-${g.id}-${r.id}">${ic("kruis")} Richting weg</button>` : ""}</div>
+          <table class="data lptabel"><caption class="sr">Onderdelen van ${esc(g.naam)} ${esc(r.naam)}</caption>
+            <thead><tr><th scope="col">Onderdeel</th><th scope="col">Soort</th><th scope="col">Vakken (lesnamen, met komma's)</th><th scope="col">Duur (min)</th><th scope="col">Optioneel</th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
+            <tbody>${r.onderdelen.map((o) => { const p = `${g.id}|${r.id}|${o.id}`; const n = tel(g, r, o); return `<tr>
+              <td><input data-lp="${p}|label" data-f="lp-${p}|label" value="${esc(o.label)}" aria-label="Naam onderdeel"></td>
+              <td><select data-lp="${p}|soort" data-f="lp-${p}|soort" aria-label="Soort ${esc(o.label)}"><option value="groep" ${o.soort === "groep" ? "selected" : ""}>Groepsles</option><option value="individueel" ${o.soort === "individueel" ? "selected" : ""}>Individueel</option></select></td>
+              <td><input data-lp="${p}|vakken" data-f="lp-${p}|vakken" value="${esc(o.vakken.join(", "))}" aria-label="Vakken ${esc(o.label)}" placeholder="${o.soort === "individueel" ? "leeg = alle instrumenten" : "bv. MCV"}"></td>
+              <td><input data-lp="${p}|duur" data-f="lp-${p}|duur" value="${o.duur}" inputmode="numeric" aria-label="Duur ${esc(o.label)}" class="smal"></td>
+              <td><input type="checkbox" data-lp="${p}|optioneel" data-f="lp-${p}|optioneel" ${o.optioneel ? "checked" : ""} aria-label="${esc(o.label)} is optioneel"></td>
+              <td><span class="${n ? "" : "zacht"}">${n}</span></td>
+              <td><button type="button" class="ikoon" data-oweg="${p}" data-f="ow-${p}" title="Onderdeel verwijderen">${ic("vuilbak")}<span class="sr">${esc(o.label)} verwijderen</span></button></td></tr>`; }).join("")}</tbody></table>
+          <button type="button" class="tekstknop" data-onieuw="${g.id}|${r.id}" data-f="on-${g.id}-${r.id}">${ic("plus")} Onderdeel toevoegen</button>
+        </div>`).join("")}
+        <button type="button" class="tekstknop" data-rnieuw="${g.id}" data-f="rn-${g.id}">${ic("plus")} Richting toevoegen</button>
+      </section>`).join("") : `<div class="leegstaat">${ic("boek", "groot")}<div><b>Nog geen graden</b><p>Voeg een graad toe voor ${esc(j.domeinen[dom].naam.toLowerCase())}.</p></div></div>`}`;
+    $$("[data-lpdom]", el).forEach((b) => (b.onclick = () => { B.lpDomein = b.dataset.lpdom; BH.render(); }));
+    $$("[data-lpdoel]", el).forEach((b) => (b.onclick = () => { B.lpDoel = b.dataset.lpdoel; BH.render(); }));
+    const zoek = (jj, pad) => { const [gi, ri, oi] = pad.split("|"); const g = jj.leerplan.graden.find((x) => x.id === gi); const r = ri && g.richtingen.find((x) => x.id === ri); const o = oi && r.onderdelen.find((x) => x.id === oi); return { g, r, o }; };
+    $$("[data-lp]", el).forEach((v) => (v.onchange = () => {
+      const delen = v.dataset.lp.split("|"), sleutel = delen.pop(), pad = delen.join("|");
+      let w = v.type === "checkbox" ? v.checked : v.value.trim();
+      if (sleutel === "leerjaren" || sleutel === "vakken") w = w.split(",").map((x) => x.trim()).filter(Boolean);
+      if (sleutel === "graad" || sleutel === "duur") w = Math.max(sleutel === "duur" ? 15 : 1, parseInt(w, 10) || 0);
+      wijzig(`leerplan: ${sleutel}`, (jj) => { const { g, r, o } = zoek(jj, pad); (o || r || g)[sleutel] = w; });
+    }));
+    $("#lp-nieuw").onclick = () => {
+      const n = Math.max(0, ...graden.map((g) => g.graad)) + 1;
+      wijzig("graad toegevoegd", (jj) => jj.leerplan.graden.push({ id: dom[0] + doel[0] + RW.uid(), doelgroep: doel, domein: dom, graad: n, naam: `Graad ${n}`, leerjaren: [`${n}.1`], info: "", richtingen: [{ id: "algemeen", naam: jj.domeinen[dom].naam, onderdelen: [{ id: RW.uid(), label: "Nieuw onderdeel", soort: "groep", vakken: [], duur: 60, optioneel: false }] }] }));
+    };
+    $$("[data-lpweg]", el).forEach((b) => (b.onclick = () => wijzig("graad verwijderd", (jj) => { jj.leerplan.graden = jj.leerplan.graden.filter((g) => g.id !== b.dataset.lpweg); })));
+    $$("[data-rnieuw]", el).forEach((b) => (b.onclick = () => wijzig("richting toegevoegd", (jj) => zoek(jj, b.dataset.rnieuw).g.richtingen.push({ id: "r" + RW.uid(), naam: "Nieuwe richting", onderdelen: [] }))));
+    $$("[data-rweg]", el).forEach((b) => (b.onclick = () => wijzig("richting verwijderd", (jj) => { const { g, r } = zoek(jj, b.dataset.rweg); g.richtingen = g.richtingen.filter((x) => x !== r); })));
+    $$("[data-onieuw]", el).forEach((b) => (b.onclick = () => wijzig("onderdeel toegevoegd", (jj) => zoek(jj, b.dataset.onieuw).r.onderdelen.push({ id: RW.uid(), label: "Nieuw onderdeel", soort: "groep", vakken: [], duur: 60, optioneel: false }))));
+    $$("[data-oweg]", el).forEach((b) => (b.onclick = () => wijzig("onderdeel verwijderd", (jj) => { const { r, o } = zoek(jj, b.dataset.oweg); r.onderdelen = r.onderdelen.filter((x) => x !== o); })));
+  }
+
+  // ---------- locaties ----------
+  function locaties(el) {
+    const j = J();
+    const ids = Object.keys(j.locaties);
+    const paren = []; for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) paren.push([ids[a], ids[b]]);
+    const gebruik = (id) => j.lessen.filter((l) => l.loc === id).length;
+    el.innerHTML = `<header class="bkop"><div><h2>Locaties</h2><p>Lesplaatsen en de reistijd ertussen. De planner laat genoeg tijd tussen twee lessen op verschillende plaatsen.</p></div>
+      <div class="acties"><button type="button" id="loc-nieuw" class="donker" data-f="loc-nieuw">${ic("plus")} Locatie toevoegen</button></div></header>
+      <ul class="loclijst">${ids.map((id) => `<li><input data-locnaam="${id}" data-f="ln-${id}" value="${esc(j.locaties[id].naam)}" aria-label="Naam locatie"><span class="zacht">${gebruik(id)} lessen</span>
+        <button type="button" class="ikoon" data-locweg="${id}" data-f="lw-${id}" ${gebruik(id) ? "disabled" : ""} title="${gebruik(id) ? "Er staan nog lessen op deze locatie" : "Verwijderen"}">${ic("vuilbak")}<span class="sr">${esc(j.locaties[id].naam)} verwijderen</span></button></li>`).join("")}</ul>
+      <h3 class="tussenkop">Reistijden</h3>
+      <p class="uitleg"><label for="loc-std">Reistijd als er niets ingevuld is</label> <input id="loc-std" class="smal" inputmode="numeric" value="${j.standaardReistijd}" data-f="loc-std"> minuten</p>
+      <ul class="reislijst">${paren.map(([a, b]) => { const k = j.reistijd[a + "-" + b] !== undefined ? a + "-" + b : b + "-" + a; const w = j.reistijd[k]; return `<li><span>${esc(j.locaties[a].naam)} ⇄ ${esc(j.locaties[b].naam)}</span><input data-reis="${a}-${b}" data-f="r-${a}-${b}" value="${w ?? ""}" placeholder="${j.standaardReistijd}" inputmode="numeric" class="smal" aria-label="Reistijd ${esc(j.locaties[a].naam)} – ${esc(j.locaties[b].naam)} in minuten"><span class="zacht">min</span></li>`; }).join("")}</ul>`;
+    $("#loc-nieuw").onclick = () => wijzig("locatie toegevoegd", (jj) => { jj.locaties["loc" + RW.uid()] = { naam: "Nieuwe locatie" }; });
+    $$("[data-locnaam]", el).forEach((v) => (v.onchange = () => wijzig("naam locatie", (jj) => { jj.locaties[v.dataset.locnaam].naam = v.value.trim() || "Locatie"; })));
+    $$("[data-locweg]", el).forEach((b) => (b.onclick = () => wijzig("locatie verwijderd", (jj) => { delete jj.locaties[b.dataset.locweg]; })));
+    $("#loc-std").onchange = (e) => wijzig("standaardreistijd", (jj) => { jj.standaardReistijd = Math.max(0, parseInt(e.target.value, 10) || 0); });
+    $$("[data-reis]", el).forEach((v) => (v.onchange = () => wijzig("reistijd", (jj) => {
+      const [a, b] = v.dataset.reis.split("-"); delete jj.reistijd[b + "-" + a];
+      if (v.value.trim() === "") delete jj.reistijd[a + "-" + b]; else jj.reistijd[a + "-" + b] = Math.max(0, parseInt(v.value, 10) || 0);
+    })));
+  }
+
+  Object.assign(BH.weergaven, { lessen: lessenTabel, leerplan, locaties });
+})();

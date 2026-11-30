@@ -23,8 +23,8 @@
   function roosterNaarJson(d) { return opmaak(d) + "\n"; }
 
   function roosterNaarJs(d) {
-    return "/*\n  Roosterwijzer – roostergegevens schooljaar " + d.schooljaar + "\n" +
-      "  Dit bestand wordt gemaakt door de beheerpagina (beheer.html).\n" +
+    return "/*\n  Roosterwijzer – roostergegevens schooljaar " + (d.naam || d.schooljaar) + "\n" +
+      "  Dit bestand wordt gemaakt bij het publiceren in de beheerpagina (beheer.html).\n" +
       "  Aanpassen kan ook met de hand: één les per regel.\n" +
       "  Laatst bewaard: " + new Date().toLocaleString("nl-BE") + "\n*/\n" +
       "window.ROOSTER = " + opmaak(d) + ";\n";

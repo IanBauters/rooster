@@ -3,39 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Roosterwijzer · Beheer</title>
+  <title>Beheer · Roosterwijzer · Conservatorium Kortrijk</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/beheer.css">
 </head>
 <body class="beheer">
-  <div class="app">
+  <!-- Aanmelden -->
+  <div id="aanmeldscherm" class="aanmeldscherm" hidden></div>
+
+  <div class="app" id="app" hidden>
     <aside class="zijbalk" aria-label="Menu">
       <div class="merk">
         <h1 class="naam"><span>Conservatorium</span><span>Kortrijk</span></h1>
       </div>
       <a class="terugknop" href="index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Naar de publieke site</a>
 
-      <div id="opslag" class="opslag"></div>
-
-      <nav id="menu" class="menu"></nav>
-
-      <div class="weetje">
-        <p class="weetjetitel">Hoe werkt het?</p>
-        <p>Pas de lessen aan in de tabellen. Problemen zoals overlappingen en slechte matches verschijnen meteen onder <b>Overzicht</b>. Klik op een probleem om naar de les te springen.</p>
-      </div>
+      <section id="jaarkaart" class="jaarkaart" aria-label="Schooljaar"></section>
+      <section id="opslag" class="opslag" aria-label="Bewaren"></section>
+      <nav id="menu" class="menu" aria-label="Onderdelen"></nav>
+      <section id="gebruiker" class="gebruikerkaart"></section>
     </aside>
 
-    <main class="hoofd" id="hoofd">
+    <main class="hoofd" id="hoofd" tabindex="-1">
       <div id="inhoud"></div>
     </main>
   </div>
 
-  <input type="file" id="importbestand" accept=".json,.js,application/json,text/javascript" hidden>
+  <!-- Bewerkpaneel voor één les -->
+  <aside id="paneel" class="paneel" role="dialog" aria-modal="false" aria-labelledby="paneel-titel" hidden></aside>
+  <!-- Dialoogvenster (publiceren, nieuw schooljaar) -->
+  <div id="dialoog" class="dialoogachter" hidden><div class="dialoog" role="dialog" aria-modal="true" aria-labelledby="dialoog-titel"></div></div>
+  <!-- Afdrukweergave -->
+  <div id="afdruk" class="afdruk" aria-hidden="true"></div>
+  <input type="file" id="importbestand" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" role="status" hidden></div>
 
-  <script src="data/rooster.js"></script>
-  <script src="data/leerplan.js"></script>
+  <script src="js/kern.js"></script>
   <script src="js/formaat.js"></script>
   <script src="js/beheer.js"></script>
+  <script src="js/beheer-week.js"></script>
+  <script src="js/beheer-tabellen.js"></script>
+  <script src="js/beheer-analyse.js"></script>
 </body>
 </html>

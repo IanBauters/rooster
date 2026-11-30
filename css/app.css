@@ -275,8 +275,45 @@ button { cursor: pointer; }
 }
 
 /* ---------------- Afdrukken ---------------- */
+/* bezetting (NMBS-stijl) */
+.bezetting { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; }
+.poppetjes { display: inline-flex; gap: 1px; }
+.poppetjes svg { width: 9px; height: 14px; fill: none; stroke: #5b6466; stroke-width: 1.2; }
+.poppetjes svg.aan { stroke: var(--b-rand); fill: var(--b-kleur); }
+.b-groen { --b-kleur: #009a4e; --b-rand: #00532a; }
+.b-geel { --b-kleur: #f3bf41; --b-rand: #6b4e00; }
+.b-oranje { --b-kleur: #ea5b1b; --b-rand: #7a2a06; }
+.b-rood { --b-kleur: #e30613; --b-rand: #6e0208; }
+
+.zijbalk .poppetjes svg { stroke: #b4b4ae; }
+
+/* Voorstellen: zichtbaar bovenaan als kaartjes */
+.voorstellen { margin-top: 14px; }
+.voorstelrij { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.voorstel { flex: 0 0 auto; min-width: 150px; display: grid; gap: 3px; justify-items: start; text-align: left; border: 1px solid #8a8a84; background: var(--wit); border-radius: var(--r); padding: 10px 14px; color: var(--inkt); }
+.voorstel:hover { border-color: var(--kortrijk-donkergrijs); }
+.voorstel.aan { background: var(--kortrijk-donkergrijs); border-color: var(--kortrijk-donkergrijs); color: var(--wit); }
+.voorstel .vnr { font-weight: 800; font-size: .9rem; }
+.voorstel .vdagen { font-size: .86rem; font-weight: 600; }
+.voorstel .vinfo { font-size: .76rem; color: var(--grijs); }
+.voorstel.aan .vinfo { color: #d6dadb; }
+.voorstel .bezetting { margin-top: 2px; }
+.voorstel.aan .poppetjes svg { stroke: #d6dadb; }
+.voorstel.aan .poppetjes svg.aan { stroke: #fff; }
+.les > .bezetting { position: absolute; top: 9px; right: 9px; }
+.les:not(.flex) .lestitel { padding-right: 44px; }
+.les.flex > .bezetting { top: auto; bottom: 12px; right: 10px; }
+.les.flex.onder > .bezetting { bottom: auto; top: 9px; }
+.alt .bezetting { display: flex; margin-top: 3px; font-size: .74rem; }
+.poprij { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.domblok { display: grid; gap: 4px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid #3a3a37; }
+.domblok:last-of-type { border-bottom: 0; }
+.domkop { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .95rem; margin-top: 4px; }
+.domkop .ic { color: var(--zij-zacht); }
+.voorbeeldbalk { display: flex; align-items: center; gap: 8px; background: #fcefd0; color: #6b4e00; border-radius: var(--r-klein); padding: 8px 12px; font-size: .86rem; margin-bottom: 12px; }
+
 @media print {
-  .zijbalk, .segment, .voorstelnav, .acties, .tip, .pop { display: none !important; }
+  .zijbalk, .segment, .voorstellen, .voorbeeldbalk, .voorstelnav, .acties, .tip, .pop { display: none !important; }
   html, body { background: #fff; }
   .app { display: block; padding: 0; }
   .hoofd { box-shadow: none; padding: 0; }
@@ -322,3 +359,5 @@ button { cursor: pointer; }
 .les.kort { padding-top: 7px; padding-bottom: 7px; }
 .les.kort .lesvoet { display: none; }
 .les.kort .kortloc { display: inline; }
+
+.pop .uitleg { color: var(--grijs); }

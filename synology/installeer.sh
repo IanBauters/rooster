@@ -11,7 +11,10 @@
 
 MAP=/volume1/docker/roosterwijzer
 POORT=8080
-WACHTWOORD="kies-hier-een-sterk-wachtwoord"
+# Aanmelden met een link per e-mail: "uit" (een gekend e-mailadres volstaat) of "aan"
+MAGIC_LINK="uit"
+# Webadres van de site, voor de link in de e-mail (bv. https://rooster.example.be)
+PUBLIEKE_URL=""
 
 mkdir -p "$MAP/data"
 chown 1000:1000 "$MAP/data"
@@ -23,9 +26,11 @@ docker run -d \
   --name roosterwijzer \
   --restart unless-stopped \
   -p $POORT:8080 \
-  -e BEHEER_WACHTWOORD="$WACHTWOORD" \
+  -e MAGIC_LINK="$MAGIC_LINK" \
+  -e PUBLIEKE_URL="$PUBLIEKE_URL" \
   -v "$MAP/data":/data \
   roosterwijzer:latest
 
 echo "Roosterwijzer draait op http://<NAS-adres>:$POORT"
-echo "Beheer: http://<NAS-adres>:$POORT/beheer.html (gebruiker: beheer)"
+echo "Beheer: http://<NAS-adres>:$POORT/beheer.html"
+echo "De eerste keer vul je daar je e-mailadres in: je wordt de eerste beheerder."

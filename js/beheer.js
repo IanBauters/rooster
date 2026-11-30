@@ -135,8 +135,22 @@
   function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 3500); }
 
   // ---------- focus behouden bij hertekenen ----------
-  function focusSleutel() { const a = document.activeElement; return a && a.dataset && a.dataset.f ? a.dataset.f : null; }
-  function herstelFocus(k) { if (!k) return; const el = document.querySelector(`[data-f="${CSS.escape(k)}"]`); if (el) el.focus({ preventScroll: true }); }
+  // Focus én cursorpositie bewaren bij hertekenen (anders selecteert Safari de hele tekst
+  // in een zoekveld en overschrijft je volgende letter alles wat je al typte)
+  function focusSleutel() {
+    const a = document.activeElement;
+    if (!a || !a.dataset || !a.dataset.f) return null;
+    let start = null, eind = null;
+    try { if (typeof a.selectionStart === "number") { start = a.selectionStart; eind = a.selectionEnd; } } catch (e) {}
+    return { k: a.dataset.f, start, eind };
+  }
+  function herstelFocus(f) {
+    if (!f) return;
+    const el = document.querySelector(`[data-f="${CSS.escape(f.k)}"]`);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (f.start != null) { try { el.setSelectionRange(f.start, f.eind); } catch (e) {} }
+  }
 
   // ---------- zijbalk ----------
   const MENU = [

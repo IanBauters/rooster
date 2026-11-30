@@ -242,7 +242,8 @@
       if (!r.ok) return;
       const m = (await r.text()).match(/"id":\s*"([^"]+)"[\s\S]*?"tijd":\s*"([^"]+)"/);
       if (!m) return;
-      if (m[1] === V.id) { el.innerHTML = `<span class="punt groen"></span><span class="label">Laatste versie · ${fmtTijd(V.tijd)}</span>`; el.title = "Je werkt met de laatste versie, van " + fmtTijd(V.tijd); }
+      // GitHub bewaart dit bestand tot 5 minuten in een cache: een oudere versie daar betekent niet dat jij achterloopt
+      if (m[1] === V.id || m[2] <= V.tijd) { el.innerHTML = `<span class="punt groen"></span><span class="label">Laatste versie · ${fmtTijd(V.tijd)}</span>`; el.title = "Je werkt met de laatste versie, van " + fmtTijd(V.tijd); }
       else { el.innerHTML = `<span class="punt geel"></span><span class="label">Nieuwere versie van ${fmtTijd(m[2])} · <button type="button" class="linkknop licht" id="herlaad">herladen</button></span>`; el.title = "Er is een nieuwere versie, van " + fmtTijd(m[2]); $("#herlaad").onclick = () => location.reload(); }
     } catch (e) { /* offline of geblokkeerd: enkel de versie tonen */ }
   }

@@ -511,3 +511,13 @@ body.smal .versie { padding-left: 17.5px; padding-right: 0; }
 /* Safari berekent rijhoogtes in een grid vóór het afbreken van chips, waardoor rijen over elkaar schuiven. Een gewone kolom heeft dat probleem niet. */
 .filterpaneel { display: flex; flex-direction: column; align-items: stretch; }
 .filterpaneel > * { flex: 0 0 auto; min-width: 0; }
+
+/* Een rij met enkel een label en chips: de chips breken af náást het label, niet eronder */
+.filterrij:not(:has(.filtergroep)) { flex-wrap: nowrap; align-items: flex-start; }
+.filterrij:not(:has(.filtergroep)) > .filterkop { flex: 0 0 auto; line-height: 34px; }
+.filterrij:not(:has(.filtergroep)) > .chips { flex: 1 1 auto; min-width: 0; }
+.filterpaneel .chipgroep { flex-wrap: wrap; }
+.filterpaneel .chip { white-space: nowrap; }
+.filterrij:has(.filtergroep) { column-gap: 22px; }
+.filterrij:has(.filtergroep) > .filterkop:first-child { margin-right: -10px; }
+.filtergroep { margin-left: 0; }

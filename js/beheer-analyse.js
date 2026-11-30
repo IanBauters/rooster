@@ -33,7 +33,7 @@
         const a = ls[i], c = ls[k];
         const ta = RW.toMin(a.tot), vc = RW.toMin(c.van);
         if (vc < ta) { if (!(a.reeks && a.reeks === c.reeks)) p.push({ ernst: "fout", groep: "Leerkrachten", tekst: `${a.lkr} staat tegelijk in ${naam(a)} en ${naam(c)}`, lessen: [a.id, c.id] }); }
-        else if (k === i + 1 && a.loc !== c.loc && vc - ta < RW.reis(j, a.loc, c.loc)) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${a.lkr}: maar ${vc - ta} min tussen ${RW.locNaam(j, a.loc)} en ${RW.locNaam(j, c.loc)} (reistijd ±${RW.reis(j, a.loc, c.loc)} min)`, lessen: [a.id, c.id] });
+        else if (k === i + 1 && a.loc !== c.loc && vc - ta < RW.reis(j, a.loc, c.loc, a.dag, ta)) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${a.lkr}: maar ${vc - ta} min tussen ${RW.locNaam(j, a.loc)} en ${RW.locNaam(j, c.loc)} (reistijd ±${RW.reis(j, a.loc, c.loc, a.dag, ta)} min)`, lessen: [a.id, c.id] });
       }
     }
     // 2b. Leerkrachten die niet in de lijst staan of iets geven dat niet bij hen staat

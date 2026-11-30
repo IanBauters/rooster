@@ -365,7 +365,7 @@
         const hoogte = Math.max((it.eind - it.start) * PX - 6, 52);
         h += lesKaart(it, `${inBlok(it) ? "left:22px;right:4px;" : ""}top:${(it.start - as.min) * PX + 3}px;height:${hoogte}px`, hoogte < 84 ? "kort" : "");
         const nx = vast[i + 1];
-        if (!it.fout && nx && nx.loc !== it.loc) h += `<span class="reis" style="top:${(it.eind - as.min) * PX - 2}px">${ic("auto")} ±${RW.reis(J, it.loc, nx.loc)} ${t("min")}</span>`;
+        if (!it.fout && nx && nx.loc !== it.loc) h += `<span class="reis" style="top:${(it.eind - as.min) * PX - 2}px">${ic("auto")} ±${RW.reis(J, it.loc, nx.loc, d, it.eind)} ${t("min")}</span>`;
       });
     }
     return `<div class="kol" style="background-size:100% ${60 * PX}px">${h}</div>`;
@@ -389,7 +389,7 @@
       const items = [...p.dagen[d].items].sort((a, b) => (a.blok ? a.van : a.start) - (b.blok ? b.van : b.start));
       return `<section class="lijstdag"><h3>${t(d)}</h3>` + items.map((it, i) => {
         const nx = items[i + 1];
-        return lesKaart(it) + (!it.fout && !it.blok && nx && !nx.blok && nx.loc !== it.loc ? `<span class="reis los">${ic("auto")} ${t("verplaatsing")} ±${RW.reis(J, it.loc, nx.loc)} ${t("min")}</span>` : "");
+        return lesKaart(it) + (!it.fout && !it.blok && nx && !nx.blok && nx.loc !== it.loc ? `<span class="reis los">${ic("auto")} ${t("verplaatsing")} ±${RW.reis(J, it.loc, nx.loc, d, it.eind)} ${t("min")}</span>` : "");
       }).join("") + `</section>`;
     }).join("");
   }

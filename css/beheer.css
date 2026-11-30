@@ -373,3 +373,8 @@ table.lptabel thead th { position: static; }
 .lptabelwrap tbody tr:last-child td:first-child :is(input, select) { border-bottom-left-radius: calc(var(--r-klein) - 1px); }
 .tabelwrap tbody tr:last-child td:last-child :is(input, select, .ikoon),
 .lptabelwrap tbody tr:last-child td:last-child :is(input, select) { border-bottom-right-radius: calc(var(--r-klein) - 1px); }
+
+/* Bewaarknop onderaan het bewerkpaneel, altijd zichtbaar */
+.paneelvoet { position: sticky; bottom: -30px; margin: 4px -20px -30px; padding: 14px 20px 20px; background: var(--wit); border-top: 1px solid var(--lijn); display: flex; align-items: center; gap: 12px; box-shadow: 0 -8px 16px -12px rgba(0,0,0,.18); }
+.paneelvoet .donkereknop { flex: none; }
+.paneelvoet .zacht { font-size: .8rem; }

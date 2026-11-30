@@ -333,6 +333,10 @@
           <button type="button" id="p-dupliceer" data-f="p-dupliceer">${ic("kopie")} Dupliceren</button>
           <button type="button" id="p-verwijder" data-f="p-verwijder" class="gevaar">${ic("vuilbak")} Verwijderen</button>
         </div>
+        <div class="paneelvoet">
+          <button type="button" id="p-bewaar" data-f="p-bewaar" class="donkereknop">${ic("vink")} ${J().status === "gepubliceerd" && B.modus === "server" ? "Bewaren (meteen publiek)" : "Bewaren en sluiten"}</button>
+          <span class="zacht">Ongedaan maken kan altijd</span>
+        </div>
       </form>`;
     const zet = (veld, waarde, label) => {
       wijzig(label || `${veld} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[veld] = waarde; if (veld === "domein") B.laatsteDomein = waarde; if (veld === "loc") B.laatsteLoc = waarde; });
@@ -355,6 +359,16 @@
       zet("leerjaren", [...lj].sort((a, c) => a.localeCompare(c, "nl", { numeric: true })), "leerjaren");
     }));
     $$('input[name="p-bez"]', p).forEach((r) => (r.onchange = () => zet("bezetting", r.value, "bezetting")));
+    $("#p-bewaar").onclick = () => {
+      // Een veld dat nog open staat eerst afronden, dan meteen bewaren en sluiten
+      if (document.activeElement && p.contains(document.activeElement) && document.activeElement.matches("input, textarea, select")) document.activeElement.blur();
+      setTimeout(async () => {
+        if (J().status === "gepubliceerd" && B.modus === "server" && B.vuil && !confirm("Dit schooljaar is publiek. Je wijzigingen zijn meteen zichtbaar voor iedereen. Bewaren?")) return;
+        if (B.vuil) await BH.bewaar();
+        BH.sluitPaneel();
+        toast(B.fout ? "Niet bewaard: " + B.fout : `${l.vak || "Les"} bewaard.`);
+      }, 0);
+    };
     $("#p-dupliceer").onclick = () => {
       const kopie = { ...JSON.parse(JSON.stringify(l)), id: RW.uid() };
       wijzig("les gedupliceerd", (jj) => jj.lessen.push(kopie));

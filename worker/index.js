@@ -15,6 +15,7 @@
     MAGIC_LINK       "aan" = aanmelden via een link per e-mail. Standaard uit: een gekend e-mailadres volstaat.
     RESEND_API_KEY   (geheim) om de e-mails te versturen via resend.com, nodig als MAGIC_LINK aan staat
     MAIL_AFZENDER    bv. "Roosterwijzer <rooster@jouwdomein.be>"
+    GOOGLE_MAPS_KEY  (geheim) sleutel voor de Google Routes API, om reistijden met verkeer op te halen
     SESSIE_GEHEIM    (geheim, optioneel) eigen sleutel voor sessies
 */
 import kern from "../js/kern.js";
@@ -110,6 +111,45 @@ async function verstuurLink(env, req, email) {
   } else {
     console.log("[aanmeldlink, nog geen mailservice ingesteld]", email, url);
   }
+}
+
+// ---------- reistijden met verkeer ----------
+// Brusselse tijd → UTC-verschuiving (winter +01:00, zomer +02:00)
+function brusselsOffset(datumUtc) {
+  const t = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Brussels", timeZoneName: "shortOffset" }).formatToParts(datumUtc).find((x) => x.type === "timeZoneName").value;
+  const m = t.match(/GMT([+-]\d+)/); const u = m ? +m[1] : 1;
+  return (u < 0 ? "-" : "+") + String(Math.abs(u)).padStart(2, "0") + ":00";
+}
+async function haalReistijden(env, j) {
+  const ids = Object.keys(j.locaties).filter((id) => (j.locaties[id].adres || "").trim());
+  if (ids.length < 2) throw Object.assign(new Error("Vul eerst bij minstens twee locaties een adres in."), { status: 400 });
+  const punt = (id) => ({ waypoint: { address: j.locaties[id].adres.trim() } });
+  const dagNr = { ma: 1, di: 2, wo: 3, do: 4, vr: 5, za: 6 };
+  // Een gewone week, minstens 7 dagen vooruit (Google voorspelt het verkeer voor die tijdstippen)
+  const datumVoor = (dag) => { const d = new Date(Date.now() + 7 * 864e5); while (d.getUTCDay() !== dagNr[dag]) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+  const momenten = [];
+  for (const [dag, uren] of Object.entries(kern.REIS_MOMENTEN)) for (const u of uren) momenten.push({ dag, u, datum: datumVoor(dag) });
+  const slots = {}, fouten = [];
+  const vraag1 = async ({ dag, u, datum }) => {
+    const lokaal = `${datum}T${String(u).padStart(2, "0")}:00:00`;
+    const vertrek = lokaal + brusselsOffset(new Date(lokaal + "Z"));
+    const r = await fetch("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": env.GOOGLE_MAPS_KEY, "X-Goog-FieldMask": "originIndex,destinationIndex,duration,status,condition" },
+      body: JSON.stringify({ origins: ids.map(punt), destinations: ids.map(punt), travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE_OPTIMAL", trafficModel: "BEST_GUESS", departureTime: vertrek, languageCode: "nl-BE", regionCode: "be" })
+    });
+    if (!r.ok) { const t = await r.text(); fouten.push(`${dag} ${u}u: ${r.status} ${t.slice(0, 200)}`); return; }
+    const lijst = await r.json();
+    const s = {};
+    for (const e of lijst) {
+      if (e.originIndex === e.destinationIndex || e.condition !== "ROUTE_EXISTS" || !e.duration) continue;
+      s[ids[e.originIndex] + ">" + ids[e.destinationIndex]] = Math.ceil(parseFloat(e.duration) / 60);
+    }
+    slots[`${dag}-${u}`] = s;
+  };
+  for (let i = 0; i < momenten.length; i += 6) await Promise.all(momenten.slice(i, i + 6).map(vraag1));
+  if (!Object.keys(slots).length) throw Object.assign(new Error("Google gaf geen reistijden terug. " + (fouten[0] || "")), { status: 502 });
+  return { actief: true, opgehaald: new Date().toISOString(), locaties: ids, elementen: momenten.length * ids.length * ids.length, slots, fouten };
 }
 
 // ---------- API ----------
@@ -247,6 +287,16 @@ async function api(req, env, p) {
     await schrijf(env, "meta", meta);
     await maakPubliek(env, meta);
     return json({ ok: true, backup: vorigeBackup });
+  }
+
+  // Reistijden met verkeer (Google Routes API, auto)
+  const rm = p.match(/^\/api\/reistijden\/(\d{4}-\d{4})$/);
+  if (rm && m === "POST") {
+    if (!beheerder) return fout("Enkel beheerders kunnen reistijden ophalen.", 403);
+    if (!env.GOOGLE_MAPS_KEY) return fout("Er is nog geen Google-sleutel ingesteld (GOOGLE_MAPS_KEY). Zie README.");
+    const j = await leesJson(env, "jaar:" + rm[1], null);
+    if (!j) return fout("Onbekend schooljaar", 404);
+    return json(await haalReistijden(env, j));
   }
 
   // Back-ups

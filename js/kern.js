@@ -7,7 +7,8 @@
   {
     naam: "2027-2028", status: "concept" | "gepubliceerd" | "archief",
     domeinen: { muziek: {naam}, woord: {naam}, dans: {naam} },
-    locaties: { id: {naam} }, standaardReistijd: 20, reistijd: { "a-b": minuten },
+    locaties: { id: {naam, adres} }, standaardReistijd: 20, reistijd: { "a-b": minuten },
+    reisProfiel: { actief, opgehaald, slots: { "di-17": { "a>b": minuten } } }   (reistijden met verkeer, Google)
     leerplan: { graden: [ { id, doelgroep, domein, graad, naam, leerjaren[], info,
                  richtingen: [ { id, naam, onderdelen: [ { id, label, soort, vakken[], duur, optioneel } ] } ] } ] },
     leerkrachten: [ { id, naam, email, domeinen[], vakken[] (vakken én instrumenten), notitie } ],
@@ -95,7 +96,27 @@
       instrument: "", voor: [], loc: "kortrijk", dag: "wo", van: "16:00", tot: "17:00", lkr: "", bezetting: "groen", notitie: "", ...extra };
   }
 
-  const reis = (J, a, b) => a === b ? 0 : (J.reistijd[a + "-" + b] ?? J.reistijd[b + "-" + a] ?? J.standaardReistijd ?? 20);
+  // Momenten waarop we de reistijd met verkeer opvragen (uur van vertrek), per dag
+  const REIS_MOMENTEN = { ma: [13, 15, 16, 17, 18, 19, 21], di: [13, 15, 16, 17, 18, 19, 21], wo: [12, 13, 15, 16, 17, 18, 19, 21], do: [13, 15, 16, 17, 18, 19, 21], vr: [13, 15, 16, 17, 18, 19, 21], za: [8, 9, 10, 12, 14, 16] };
+
+  // Reistijd tussen twee locaties. Met dag en vertrekuur (minuten) gebruiken we, als ze er zijn,
+  // de tijden met verkeer (Google) van het dichtstbijzijnde gemeten uur op die dag.
+  const vasteReis = (J, a, b) => J.reistijd[a + "-" + b] ?? J.reistijd[b + "-" + a] ?? J.standaardReistijd ?? 20;
+  function reis(J, a, b, dag, tijd) {
+    if (a === b) return 0;
+    const P = J.reisProfiel;
+    if (P && P.actief !== false && P.slots && dag && tijd != null && !isNaN(tijd)) {
+      let best = null;
+      for (const k in P.slots) {
+        const [d, u] = k.split("-");
+        if (d !== dag) continue;
+        const afstand = Math.abs(+u * 60 - tijd);
+        if (P.slots[k][a + ">" + b] != null && (!best || afstand < best.afstand)) best = { afstand, v: P.slots[k][a + ">" + b] };
+      }
+      if (best) return best.v;
+    }
+    return vasteReis(J, a, b);
+  }
   const locNaam = (J, id) => (J.locaties[id] || { naam: id || "?" }).naam;
   const ergste = (lijst) => lijst.reduce((a, b) => (BEZETTING[b]?.niveau || 1) > (BEZETTING[a]?.niveau || 1) ? b : a, "groen");
 
@@ -195,9 +216,9 @@
       for (let i = 1; i < z.length; i++) {
         const a = z[i - 1], c = z[i];
         if (c.start < a.eind) return { ok: false, reden: { soort: "overlap", a, c } };
-        const nodig = a.loc === c.loc ? 0 : reis(J, a.loc, c.loc) + marge;
+        const nodig = a.loc === c.loc ? 0 : reis(J, a.loc, c.loc, dag, a.eind) + marge;
         if (c.start - a.eind < nodig) return { ok: false, reden: { soort: "reis", a, c, nodig } };
-        wacht += c.start - a.eind - (a.loc === c.loc ? 0 : reis(J, a.loc, c.loc));
+        wacht += c.start - a.eind - (a.loc === c.loc ? 0 : reis(J, a.loc, c.loc, dag, a.eind));
       }
       return { ok: true, items: z, wacht };
     };
@@ -291,6 +312,6 @@
   // Publieke versie: zonder interne notities
   function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; delete k.leerkrachten; k.lessen.forEach((l) => delete l.notitie); return k; }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
-  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
+  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
+  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
 })(typeof window !== "undefined" ? window : globalThis);

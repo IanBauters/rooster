@@ -447,3 +447,4 @@ body.smal .gebruikerkaart:not(:has(button)) { display: none; }
 body.smal .opslag { align-items: center; }
 body.smal .opslag .ongedaanrij, body.smal .opslag .hoofdknop { width: 100%; }
 body.smal .gebruikerkaart:not(:has(button)) + .versie { margin-top: auto; }
+table.data td.tekst > span.minichips { display: flex !important; flex-wrap: nowrap; gap: 6px; padding: 4px 0 !important; }

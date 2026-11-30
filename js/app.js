@@ -305,8 +305,11 @@
     if (!laatsteVoorstellen.length) { el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     const dagenVan = (p) => DAGEN.filter((d) => p.dagen[d]).map((d) => t(d + "_k")).join(" · ");
+    // Komt je eigen keuze overeen met een voorstel? Dan is dat voorstel gewoon gekozen, zonder extra kaart.
+    const ods = onderdelen();
+    const zelfde = U.eigen ? laatsteVoorstellen.findIndex((v) => ods.every((od, j) => (S.keuzes[od.sleutel] || null) === (v.keuzes[j] || null))) : -1;
     const kaart = (v, i) => {
-      const aan = !U.eigen && S.gekozen === i;
+      const aan = zelfde >= 0 ? zelfde === i : !U.eigen && S.gekozen === i;
       return `<button type="button" class="voorstel ${aan ? "aan" : ""}" data-voorstel="${i}" aria-pressed="${aan}">
         <span class="vnr">${t("voorstel")} ${i + 1}</span>
         <span class="vdagen">${esc(dagenVan(v.p))}</span>
@@ -314,7 +317,7 @@
         ${bezetting(v.p.bezetting)}
       </button>`;
     };
-    const eigen = U.eigen && gekozen.length ? (() => { const p = RW.plan(J, planCtx(), gekozen); return `<button type="button" class="voorstel aan" aria-pressed="true" data-eigen><span class="vnr">${t("eigen_keuze")}</span><span class="vdagen">${esc(dagenVan(p))}</span><span class="vinfo">${p.nDagen} ${p.nDagen === 1 ? t("dag") : t("dagen")}</span>${bezetting(p.bezetting)}</button>`; })() : "";
+    const eigen = U.eigen && zelfde < 0 && gekozen.length ? (() => { const p = RW.plan(J, planCtx(), gekozen); return `<button type="button" class="voorstel aan" aria-pressed="true" data-eigen><span class="vnr">${t("eigen_keuze")}</span><span class="vdagen">${esc(dagenVan(p))}</span><span class="vinfo">${p.nDagen} ${p.nDagen === 1 ? t("dag") : t("dagen")} · ${p.nLocs} ${p.nLocs === 1 ? t("locatie_kort") : t("locaties_kort")}</span>${bezetting(p.bezetting)}</button>`; })() : "";
     el.innerHTML = `<h3 class="sr">${t("voorstellen", "Voorstellen")}</h3><div class="voorstelrij" role="group" aria-label="${t("voorstellen", "Voorstellen")}">${eigen}${laatsteVoorstellen.map(kaart).join("")}</div>`;
   }
 

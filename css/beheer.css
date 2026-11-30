@@ -191,7 +191,7 @@ table.data .ikoon { width: 30px; height: 30px; }
 .ikoon.fout { color: #b3050f; }
 .ikoon.fout:hover { background: var(--rood); color: #b3050f; }
 .sorteer { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
-.celbez { display: flex; align-items: center; gap: 2px; }
+.celbez { display: flex; align-items: center; gap: 2px; padding-left: 10px; }
 .celbez select { flex: 1; }
 .rijacties { white-space: nowrap; }
 

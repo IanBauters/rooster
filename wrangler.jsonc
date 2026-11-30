@@ -9,8 +9,8 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/data/rooster.js"]
   },
-  // Zonder "id" maakt Cloudflare de opslag zelf aan bij de eerste deploy.
-  "kv_namespaces": [{ "binding": "ROOSTER" }],
+  // Maak in Cloudflare een KV-namespace aan en zet hier de ID ervan (zie README).
+  "kv_namespaces": [{ "binding": "ROOSTER", "id": "VUL-HIER-DE-KV-ID-IN" }],
   "vars": { "MAGIC_LINK": "uit" },
   "observability": { "enabled": true }
 }

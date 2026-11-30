@@ -79,44 +79,51 @@ Kies in het afdrukvenster "Bewaar als PDF". Het weekrooster wordt per dag als ta
 afgedrukt, met de gekozen filters.
 
 ### Gebruikers en aanmelden
-Op de server meld je aan met je e-mailadres.
+In de online versie meld je aan met je e-mailadres.
 - De eerste keer dat je `beheer.html` opent, vul je je e-mailadres in: je wordt de eerste
   **beheerder**. Daarna voeg je anderen toe bij **Gebruikers**.
 - **Beheerders** kunnen publiceren en gebruikers beheren; **redacteurs** kunnen roosters
   maken en aanpassen.
 - **Aanmelden met een link per e-mail is ingebouwd, maar staat uit.** Voorlopig volstaat
-  een e-mailadres dat bij Gebruikers staat. Zet `MAGIC_LINK="aan"` in het
-  installatiescript zodra er een mailserver gekoppeld is. Tot dan komen de links in
-  `data/mail-uitbox.log` en in het logboek van de container; het versturen zelf moet nog
-  gekoppeld worden (functie `verstuurLink` in `server/server.js`).
+  een e-mailadres dat bij Gebruikers staat. Zet `MAGIC_LINK` op `aan`
+  in Cloudflare (zie hieronder). Zonder mailservice komen de links enkel in het logboek
+  van de Worker.
 - Let op: zolang de link per e-mail uit staat, kan iedereen die een geldig e-mailadres
   kent, aanmelden. Zet de site dus nog niet open voor het internet.
 
 ## 2. Twee manieren om te werken
 
-**a) Lokaal, zonder server** (bv. via GitHub Pages of door `beheer.html` te openen).
-Alles blijft in deze browser. Er is geen aanmelding. Publiceren downloadt `rooster.js`:
-zet dat bestand in de map `data/` van de website. Je krijgt ook automatisch een back-up
-van het vorige jaar.
+**a) Lokaal, zonder aanmelding** (GitHub Pages: `ianbauters.github.io/rooster/beheer.html`).
+Alles blijft in die ene browser. Download geregeld een **volledige back-up** (Schooljaren).
+Publiceren downloadt `rooster.js`: zet dat bestand in de map `data/` van de repo.
 
-**b) Op de Synology, met server.** Alles staat op de NAS, met aanmelding, gebruikers
-en back-ups.
-1. Installeer **Container Manager** in DSM.
-2. Zet de inhoud van deze map in `/volume1/docker/roosterwijzer/app`.
-3. Open `synology/installeer.sh` en kies de poort en (later) de instelling voor de link per e-mail.
-4. **Configuratiescherm › Taakplanner › Maken › Geactiveerde taak › Door gebruiker
-   gedefinieerd script**. Gebruiker `root`, gebeurtenis `Opstarten`, script:
-   `sh /volume1/docker/roosterwijzer/app/synology/installeer.sh`
-5. Voer de taak één keer handmatig uit.
+**b) Online op Cloudflare.** Alles staat online, met aanmelding, gebruikers en back-ups.
+Gratis plan: tot 1000 bewaringen per dag (het beheer bewaart gebundeld, hoogstens om de 20
+seconden). Werk je in de lokale modus en stap je over, zet dan je volledige back-up terug
+met **Back-up terugzetten**.
 
-- Publieke site: `http://<NAS>:8080/`
-- Beheer: `http://<NAS>:8080/beheer.html`
-- Gegevens: `/volume1/docker/roosterwijzer/data` (`store.json` met alle schooljaren,
-  `gebruikers.json`, en `backups/` met een kopie bij publiceren en hoogstens om de 10
-  minuten bij bewaren).
+### Installeren op Cloudflare (alles in de browser)
+1. Maak een Cloudflare-account. Liefst met een gedeeld werkadres; je kan later altijd
+   iemand toevoegen via **Manage Account › Members**.
+2. **Storage & Databases › Workers KV › Create**. Naam: `roosterwijzer`. Kopieer de **ID**.
+3. Open op GitHub het bestand `wrangler.jsonc`, klik op het potlood, vervang
+   `VUL-HIER-DE-KV-ID-IN` door die ID en bewaar (commit).
+4. **Workers & Pages › Create › Import a repository**. Koppel GitHub en kies `rooster`.
+   Laat de instellingen staan (deploy-commando `npx wrangler deploy`) en klik **Deploy**.
+5. Open het adres dat Cloudflare geeft (`….workers.dev/beheer.html`) en vul je e-mailadres
+   in: je wordt de eerste beheerder.
+6. Elke wijziging op GitHub wordt voortaan vanzelf online gezet.
 
-Gebruik voor de echte site HTTPS (bv. via de omgekeerde proxy van DSM) en zet dan
-`COOKIE_SECURE=aan`.
+Eigen webadres: **Workers › roosterwijzer › Settings › Domains & Routes › Add › Custom domain**.
+
+### Aanmelden met een link per e-mail aanzetten
+In **Workers › roosterwijzer › Settings › Variables and Secrets**:
+`MAGIC_LINK` = `aan`, `MAIL_AFZENDER` = bv. `Roosterwijzer <rooster@jouwdomein.be>`, en als
+geheim `RESEND_API_KEY` (een gratis account bij resend.com, met je domein erin ingesteld).
+
+### Verhuizen naar een ander Cloudflare-account
+Download in het oude account een **volledige back-up**, doe in het nieuwe account stappen
+1 tot 5 en kies **Back-up terugzetten**. Iedereen meldt daarna één keer opnieuw aan.
 
 ## 3. Bestanden
 
@@ -128,12 +135,11 @@ Gebruik voor de echte site HTTPS (bv. via de omgekeerde proxy van DSM) en zet da
 | `js/beheer-week.js` | Filters, weekrooster met slepen, bewerkpaneel |
 | `js/beheer-tabellen.js` | Lessentabel, leerplan, locaties |
 | `js/beheer-analyse.js` | Overzicht, combinaties, schooljaren & publiceren, gebruikers |
-| `js/kern.js` | Rekenkern (opties, plannen, voorstellen), gedeeld door site, beheer en server |
+| `js/kern.js` | Rekenkern (opties, plannen, voorstellen), gedeeld door site, beheer en Cloudflare |
 | `js/formaat.js` | Maakt `data/rooster.js` leesbaar |
 | `js/i18n.js` | Teksten NL/FR |
 | `data/rooster.js` | Het gepubliceerde schooljaar (leeg tot je publiceert) |
-| `server/server.js` | Server (Node.js, geen extra pakketten) |
-| `Dockerfile`, `synology/installeer.sh` | Installatie op de Synology |
+| `worker/index.js`, `wrangler.jsonc` | Online versie op Cloudflare (API, opslag in Workers KV) |
 
 ## 4. Huisstijl en toegankelijkheid
 Huisstijl Stad Kortrijk: rood enkel voor titels, donkergrijze tekst, Exo 2 en Open Sans

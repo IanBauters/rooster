@@ -70,8 +70,36 @@
   }
 
   // ---------- leerplan ----------
+  // Vakken en instrumenten (bv. uit DKO3): welke zitten al in een onderdeel, en snel toevoegen
+  function vakkenSectie(j, dom, doel) {
+    const lijst = (j.vakken || []).filter((v) => v.domein === dom);
+    const onderdelen = j.leerplan.graden.filter((g) => g.domein === dom && g.doelgroep === doel).flatMap((g) => g.richtingen.flatMap((r) => r.onderdelen.map((o) => ({ g, r, o, pad: `${g.id}|${r.id}|${o.id}` }))));
+    const gebruiktIn = (v) => onderdelen.filter((x) => x.o.vakken.some((y) => y.toLowerCase() === v.naam.toLowerCase()));
+    const lessen = (v) => j.lessen.filter((l) => l.domein === dom && [l.vak, l.instrument].some((y) => String(y || "").toLowerCase() === v.naam.toLowerCase())).length;
+    const label = (x) => `${x.g.naam}${x.g.richtingen.length > 1 ? " · " + x.r.naam : ""} · ${x.o.label}`;
+    const groep = lijst.filter((v) => v.soort === "groep"), indiv = lijst.filter((v) => v.soort !== "groep");
+    const nietGebruikt = groep.filter((v) => !gebruiktIn(v).length).length;
+    const rij = (v) => { const g = gebruiktIn(v); const i = (j.vakken || []).indexOf(v); return `<tr>
+      <td><input data-vk="${i}" data-v="naam" data-f="vk-${i}-naam" value="${esc(v.naam)}" aria-label="Naam vak"></td>
+      <td><select data-vk="${i}" data-v="soort" data-f="vk-${i}-soort" aria-label="Soort ${esc(v.naam)}"><option value="groep" ${v.soort === "groep" ? "selected" : ""}>Groepsvak</option><option value="individueel" ${v.soort !== "groep" ? "selected" : ""}>Instrument</option></select></td>
+      <td><select data-vk="${i}" data-v="domein" data-f="vk-${i}-domein" aria-label="Domein ${esc(v.naam)}">${Object.entries(j.domeinen).map(([k, d]) => `<option value="${k}" ${k === v.domein ? "selected" : ""}>${esc(d.naam)}</option>`).join("")}</select></td>
+      <td class="tekst" title="${esc(v.soort === "groep" ? g.map(label).join(", ") : "Keuze bij individuele lessen")}">${v.soort === "groep" ? (g.length ? esc(g.map(label).join(", ")) : '<span class="zacht">nog in geen enkel onderdeel</span>') : '<span class="zacht">keuze bij individuele lessen</span>'}</td>
+      <td>${v.soort === "groep" ? `<select data-vktoe="${i}" data-f="vkt-${i}" aria-label="${esc(v.naam)} toevoegen aan een onderdeel"><option value="">Toevoegen aan…</option>${onderdelen.filter((x) => x.o.soort === "groep" && !g.includes(x)).map((x) => `<option value="${esc(x.pad)}">${esc(label(x))}</option>`).join("")}</select>` : ""}</td>
+      <td class="tekst">${lessen(v) || '<span class="zacht">0</span>'}</td>
+      <td class="midden"><button type="button" class="ikoon" data-vkweg="${i}" data-f="vkw-${i}" title="Uit de lijst halen">${ic("vuilbak")}<span class="sr">${esc(v.naam)} uit de lijst halen</span></button></td></tr>`; };
+    const tabel = (titel, rijen) => rijen.length ? `<div class="tabelwrap vakkenwrap"><table class="data vakkentabel"><caption class="sr">${titel}</caption>
+      <thead><tr><th scope="col">${titel}</th><th scope="col">Soort</th><th scope="col">Domein</th><th scope="col">Zit in</th><th scope="col"><span class="sr">Toevoegen</span></th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
+      <tbody>${rijen.map(rij).join("")}</tbody></table></div>` : "";
+    return `<section class="vakkensectie" aria-labelledby="vk-titel">
+      <h3 class="tussenkop" id="vk-titel">Vakken en instrumenten · ${esc(j.domeinen[dom].naam)}</h3>
+      <p class="uitleg">${lijst.length ? `De vakken die leerkrachten geven (bv. uit DKO3). Ze worden voorgesteld bij het maken van een les, zodat de namen overal gelijk zijn.${nietGebruikt ? ` <b>${nietGebruikt} groepsvakken zitten nog in geen enkel onderdeel</b>: lessen met die naam verschijnen niet op de publieke site. Voeg ze toe aan een onderdeel.` : ""}` : "Nog geen vakken. Importeer de leerkrachten uit DKO3 (bij Leerkrachten), of voeg een vak toe."}</p>
+      ${tabel("Groepsvakken", groep)}${tabel("Instrumenten", indiv)}
+      <button type="button" class="tekstknop" id="vk-nieuw" data-f="vk-nieuw">${ic("plus")} Vak toevoegen</button>
+    </section>`;
+  }
+
   function leerplan(el) {
-    const j = J();
+    const j = J(), j0 = j;
     const dom = B.lpDomein || "muziek";
     const doel = B.lpDoel || "jongeren";
     const graden = j.leerplan.graden.filter((g) => g.domein === dom && g.doelgroep === doel).sort((a, b) => a.graad - b.graad);
@@ -102,7 +130,8 @@
           <button type="button" class="tekstknop" data-onieuw="${g.id}|${r.id}" data-f="on-${g.id}-${r.id}">${ic("plus")} Onderdeel toevoegen</button>
         </div>`).join("")}
         <button type="button" class="tekstknop" data-rnieuw="${g.id}" data-f="rn-${g.id}">${ic("plus")} Richting toevoegen</button>
-      </section>`).join("") : `<div class="leegstaat">${ic("boek", "groot")}<div><b>Nog geen graden</b><p>Voeg een graad toe voor ${esc(j.domeinen[dom].naam.toLowerCase())}.</p></div></div>`}`;
+      </section>`).join("") : `<div class="leegstaat">${ic("boek", "groot")}<div><b>Nog geen graden</b><p>Voeg een graad toe voor ${esc(j.domeinen[dom].naam.toLowerCase())}.</p></div></div>`}
+      ${vakkenSectie(j0, dom, doel)}`;
     $$("[data-lpdom]", el).forEach((b) => (b.onclick = () => { B.lpDomein = b.dataset.lpdom; BH.render(); }));
     $$("[data-lpdoel]", el).forEach((b) => (b.onclick = () => { B.lpDoel = b.dataset.lpdoel; BH.render(); }));
     const zoek = (jj, pad) => { const [gi, ri, oi] = pad.split("|"); const g = jj.leerplan.graden.find((x) => x.id === gi); const r = ri && g.richtingen.find((x) => x.id === ri); const o = oi && r.onderdelen.find((x) => x.id === oi); return { g, r, o }; };
@@ -113,6 +142,19 @@
       if (sleutel === "graad" || sleutel === "duur") w = Math.max(sleutel === "duur" ? 15 : 1, parseInt(w, 10) || 0);
       wijzig(`leerplan: ${sleutel}`, (jj) => { const { g, r, o } = zoek(jj, pad); (o || r || g)[sleutel] = w; });
     }));
+    $$("[data-vk]", el).forEach((v) => (v.onchange = () => {
+      const i = +v.dataset.vk, w = v.value.trim();
+      if (v.dataset.v === "naam" && !w) { v.value = j.vakken[i].naam; return; }
+      wijzig(`vak: ${v.dataset.v}`, (jj) => { jj.vakken[i][v.dataset.v] = w; });
+    }));
+    $$("[data-vktoe]", el).forEach((v) => (v.onchange = () => {
+      if (!v.value) return;
+      const vak = j.vakken[+v.dataset.vktoe].naam, [gi, ri, oi] = v.value.split("|");
+      wijzig(`${vak} toegevoegd aan onderdeel`, (jj) => { const o = jj.leerplan.graden.find((x) => x.id === gi).richtingen.find((x) => x.id === ri).onderdelen.find((x) => x.id === oi); if (!o.vakken.includes(vak)) o.vakken.push(vak); });
+      toast(`${vak} toegevoegd.`);
+    }));
+    $$("[data-vkweg]", el).forEach((b2) => (b2.onclick = () => { const v = j.vakken[+b2.dataset.vkweg]; wijzig(`${v.naam} uit de vakkenlijst`, (jj) => { jj.vakken.splice(+b2.dataset.vkweg, 1); }); }));
+    $("#vk-nieuw").onclick = () => { wijzig("vak toegevoegd", (jj) => { (jj.vakken = jj.vakken || []).push({ naam: "Nieuw vak", domein: dom, soort: "groep" }); }); const n = (J().vakken || []).length - 1; const v = document.querySelector(`[data-f="vk-${n}-naam"]`); if (v) { v.focus(); v.select(); } };
     $("#lp-nieuw").onclick = () => {
       const n = Math.max(0, ...graden.map((g) => g.graad)) + 1;
       wijzig("graad toegevoegd", (jj) => jj.leerplan.graden.push({ id: dom[0] + doel[0] + RW.uid(), doelgroep: doel, domein: dom, graad: n, naam: `Graad ${n}`, leerjaren: [`${n}.1`], info: "", richtingen: [{ id: "algemeen", naam: jj.domeinen[dom].naam, onderdelen: [{ id: RW.uid(), label: "Nieuw onderdeel", soort: "groep", vakken: [], duur: 60, optioneel: false }] }] }));

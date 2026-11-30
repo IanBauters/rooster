@@ -284,8 +284,9 @@
     const richtingen = [...new Map(graden.flatMap((g) => g.richtingen).filter((r) => r.id !== "algemeen").map((r) => [r.id, r])).values()];
     const vakken = [...new Set(graden.flatMap((g) => g.richtingen.flatMap((r) => r.onderdelen.filter((o) => o.soort === l.soort).flatMap((o) => o.vakken))))].filter(Boolean);
     const bestaand = [...new Set(j.lessen.filter((x) => x.domein === l.domein && x.soort === l.soort && x.vak).map((x) => x.vak))];
-    const sugg = [...new Set([...vakken, ...bestaand])].sort((a, b) => a.localeCompare(b));
-    const instr = [...new Set(j.lessen.filter((x) => x.instrument).map((x) => x.instrument))].sort((a, b) => a.localeCompare(b));
+    const lijstVakken = (j.vakken || []).filter((v) => v.domein === l.domein);
+    const sugg = [...new Set([...vakken, ...lijstVakken.filter((v) => (v.soort === "groep") === (l.soort === "groep")).map((v) => v.naam), ...bestaand])].sort((a, b) => a.localeCompare(b));
+    const instr = [...new Set([...lijstVakken.filter((v) => v.soort !== "groep").map((v) => v.naam), ...j.lessen.filter((x) => x.instrument).map((x) => x.instrument)])].sort((a, b) => a.localeCompare(b));
     // Leerkrachten: eerst wie dit vak of instrument geeft, dan de rest
     const lijstLkr = j.leerkrachten || [];
     const geeft = (t) => (t.vakken || []).some((v) => v.toLowerCase() === String(l.soort === "individueel" ? l.instrument : l.vak).toLowerCase());
@@ -303,8 +304,8 @@
             <button type="button" role="radio" aria-checked="${l.soort === "individueel"}" class="${l.soort === "individueel" ? "aan" : ""}" data-soort="individueel" data-f="p-soort-indiv">Individueel</button></div></div>
         </div>
         <div>${tekst("vak", "Vak", l.vak, 'aria-describedby="p-vak-uitleg"')}
-          ${sugg.length ? `<div class="suggesties" id="p-vak-uitleg"><span>Uit het leerplan:</span>${sugg.slice(0, 14).map((v) => `<button type="button" class="chip klein ${v === l.vak ? "aan" : ""}" data-vak="${esc(v)}" data-f="p-sug-${esc(v)}">${esc(v)}</button>`).join("")}</div>` : `<p class="uitleg" id="p-vak-uitleg">De vaknaam moet overeenkomen met een vak in het leerplan, anders verschijnt de les niet op de publieke site.</p>`}</div>
-        ${l.soort === "individueel" ? `<div>${tekst("instrument", "Instrument / zang", l.instrument, 'list="" placeholder="bv. Cello"')}${instr.length ? `<div class="suggesties">${instr.slice(0, 12).map((v) => `<button type="button" class="chip klein ${v === l.instrument ? "aan" : ""}" data-instr="${esc(v)}" data-f="p-ins-${esc(v)}">${esc(v)}</button>`).join("")}</div>` : ""}</div>`
+          ${sugg.length ? `<div class="suggesties" id="p-vak-uitleg" data-filter-voor="p-vak"><span>Kies:</span>${sugg.map((v, i) => `<button type="button" class="chip klein ${v === l.vak ? "aan" : ""}" data-vak="${esc(v)}" data-f="p-sug-${esc(v)}" ${i >= 12 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${sugg.length > 12 ? `<span class="zacht meer-tip">typ om te zoeken in ${sugg.length} vakken</span>` : ""}</div>` : `<p class="uitleg" id="p-vak-uitleg">De vaknaam moet overeenkomen met een vak in het leerplan, anders verschijnt de les niet op de publieke site.</p>`}</div>
+        ${l.soort === "individueel" ? `<div>${tekst("instrument", "Instrument / zang", l.instrument, 'list="" placeholder="bv. Cello"')}${instr.length ? `<div class="suggesties" data-filter-voor="p-instrument">${instr.map((v, i) => `<button type="button" class="chip klein ${v === l.instrument ? "aan" : ""}" data-instr="${esc(v)}" data-f="p-ins-${esc(v)}" ${i >= 12 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${instr.length > 12 ? `<span class="zacht meer-tip">typ om te zoeken in ${instr.length} instrumenten</span>` : ""}</div>` : ""}</div>`
           : `<div>${tekst("voor", "Enkel voor deze instrumenten <span class='zacht'>(optioneel, met komma's)</span>", (l.voor || []).join(", "), 'placeholder="bv. Viool, Altviool"')}</div>`}
         <div><span class="labelachtig" id="p-lj-l">Leerjaren</span><div class="chips" role="group" aria-labelledby="p-lj-l">${ljn.map((x) => `<button type="button" class="chip klein ${(l.leerjaren || []).includes(x) ? "aan" : ""}" aria-pressed="${(l.leerjaren || []).includes(x)}" data-lj="${esc(x)}" data-f="p-lj-${esc(x)}">${esc(x)}</button>`).join("") || '<span class="uitleg">Voeg eerst leerjaren toe in het leerplan.</span>'}</div></div>
         <div class="veldrij">
@@ -350,6 +351,15 @@
       zet(v.dataset.veld, w);
     }));
     $$("[data-soort]", p).forEach((b) => (b.onclick = () => zet("soort", b.dataset.soort, "soort les")));
+    // Suggesties filteren terwijl je typt (hoogstens 12 tegelijk)
+    $$("[data-filter-voor]", p).forEach((box) => {
+      const veld = $("#" + box.dataset.filterVoor, p); if (!veld) return;
+      veld.addEventListener("input", () => {
+        const q = veld.value.trim().toLowerCase(); let n = 0;
+        $$(".chip", box).forEach((c) => { const ok = !q || c.textContent.toLowerCase().includes(q); c.hidden = !ok || n >= 12; if (ok) n++; });
+        const tip = $(".meer-tip", box); if (tip) tip.hidden = !!q;
+      });
+    });
     $$("[data-vak]", p).forEach((b) => (b.onclick = () => zet("vak", b.dataset.vak)));
     $$("[data-instr]", p).forEach((b) => (b.onclick = () => zet("instrument", b.dataset.instr)));
     $$("[data-lkr]", p).forEach((b) => (b.onclick = () => zet("lkr", b.dataset.lkr)));

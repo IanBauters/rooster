@@ -419,3 +419,8 @@ table.lptabel thead th { position: static; }
 .hoofd.vol > .inhoud > * { flex: none; }
 .hoofd.vol > .inhoud > .tabelwrap { flex: 1 1 auto; min-height: 160px; overflow: auto; }
 table.data td.tekst > span { padding: 0 !important; display: inline; }
+
+/* vakken en instrumenten */
+.vakkensectie { margin-top: 10px; display: grid; gap: 10px; }
+.vakkenwrap { margin-top: 4px; }
+.vakkentabel th:nth-child(1) { width: 22%; } .vakkentabel th:nth-child(2) { width: 130px; } .vakkentabel th:nth-child(3) { width: 110px; } .vakkentabel th:nth-child(5) { width: 220px; } .vakkentabel th:nth-child(6) { width: 70px; } .vakkentabel th:nth-child(7) { width: 50px; }

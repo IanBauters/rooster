@@ -326,8 +326,10 @@
     // Leerkrachten: eerst wie dit vak of instrument geeft, dan de rest
     const lijstLkr = j.leerkrachten || [];
     const geeft = (t) => (t.vakken || []).some((v) => v.toLowerCase() === String(l.soort === "individueel" ? l.instrument : l.vak).toLowerCase());
-    const passend = lijstLkr.filter((t) => geeft(t) && (!t.domeinen || !t.domeinen.length || t.domeinen.includes(l.domein))).map((t) => t.naam);
-    const lkrs = [...new Set([...passend, ...lijstLkr.map((t) => t.naam), ...j.lessen.map((x) => x.lkr)].filter(Boolean))];
+    // Wie volgens DKO3 niet op deze locatie werkt, valt weg
+    const elders = new Set(lijstLkr.filter((t) => !RW.werktOp(j, t, l.loc)).map((t) => t.naam));
+    const passend = lijstLkr.filter((t) => geeft(t) && !elders.has(t.naam) && (!t.domeinen || !t.domeinen.length || t.domeinen.includes(l.domein))).map((t) => t.naam);
+    const lkrs = [...new Set([...passend, ...lijstLkr.map((t) => t.naam), ...j.lessen.map((x) => x.lkr)].filter((x) => x && !elders.has(x)))];
     const sel = (naam, opties, waarde) => `<div class="select licht"><select id="p-${naam}" data-veld="${naam}" data-f="p-${naam}">${opties.map(([v, t]) => `<option value="${esc(v)}" ${v === waarde ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>${ic("pijl", "draai")}</div>`;
     const tekst = (naam, label, waarde, extra = "") => `<label for="p-${naam}">${label}</label><input id="p-${naam}" data-veld="${naam}" data-f="p-${naam}" value="${esc(waarde)}" ${extra} autocomplete="off">`;
     const ongeldigeTijd = isNaN(RW.toMin(l.van)) || isNaN(RW.toMin(l.tot)) || RW.toMin(l.tot) <= RW.toMin(l.van);
@@ -362,7 +364,7 @@
         ${l.soort === "individueel" ? `<p class="uitleg">Voor een individuele les is dit de periode waarin de leerkracht lesgeeft. Leerlingen zien het hele blok; het precieze uur spreek je later af.</p>` : ""}
         <div class="veldrij">
           <div><label for="p-loc">Locatie</label>${sel("loc", Object.entries(j.locaties).map(([k, x]) => [k, x.naam]), l.loc)}</div>
-          <div>${tekst("lkr", "Leerkracht", l.lkr)}${lkrs.length ? `<div class="suggesties" data-filter-voor="p-lkr">${passend.length ? `<span class="meer-tip-vast">Geeft ${esc(l.soort === "individueel" ? l.instrument : l.vak)}:</span>` : ""}${lkrs.filter((x) => x !== l.lkr).map((v, i) => `<button type="button" class="chip klein ${passend.includes(v) ? "sterk" : ""}" data-lkr="${esc(v)}" data-f="p-lk-${esc(v)}" ${i >= 8 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${lkrs.length > 8 ? `<span class="zacht meer-tip">typ om te zoeken in ${lkrs.length} leerkrachten</span>` : ""}</div>` : ""}</div>
+          <div>${tekst("lkr", "Leerkracht", l.lkr)}${lkrs.length ? `<div class="suggesties" data-filter-voor="p-lkr">${passend.length ? `<span class="meer-tip-vast">Geeft ${esc(l.soort === "individueel" ? l.instrument : l.vak)} in ${esc(RW.locNaam(j, l.loc))}:</span>` : ""}${lkrs.filter((x) => x !== l.lkr).map((v, i) => `<button type="button" class="chip klein ${passend.includes(v) ? "sterk" : ""}" data-lkr="${esc(v)}" data-f="p-lk-${esc(v)}" ${i >= 8 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${lkrs.length > 8 ? `<span class="zacht meer-tip">typ om te zoeken in ${lkrs.length} leerkrachten</span>` : ""}</div>` : ""}</div>
         </div>
         <fieldset class="bezettingkeuze"><legend>Hoe vol is deze les?</legend>
           ${Object.entries(RW.BEZETTING).map(([k, z]) => `<label class="bkeuze ${l.bezetting === k ? "aan" : ""}"><input type="radio" name="p-bez" value="${k}" ${l.bezetting === k ? "checked" : ""} data-f="p-bez-${k}">${bezettingHtml(k)}</label>`).join("")}

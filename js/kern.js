@@ -124,6 +124,19 @@
   // ---------- leerplan opvragen ----------
   const gradenVoor = (J, doelgroep, domein) => J.leerplan.graden.filter((g) => g.doelgroep === doelgroep && g.domein === domein);
 
+  // Werkt een leerkracht op deze locatie? Vestigingen komen uit DKO3 (bv. "Bellegem bis", "Vrije Centrumschool Marke")
+  // en worden op naam vergeleken met de locaties ("Bellegem", "Marke (VCS)"). Zonder vestigingen: alles kan.
+  const woorden = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\(.*?\)/g, " ").split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+  function werktOp(J, lkr, locId) {
+    const v = (lkr && lkr.vestigingen) || [];
+    if (!v.length || !locId) return true;
+    const sleutelsVan = (id) => new Set([...woorden(J.locaties[id] ? J.locaties[id].naam : ""), ...woorden(id)]);
+    const hier = sleutelsVan(locId), alle = Object.keys(J.locaties).map(sleutelsVan);
+    const past = (x, s) => woorden(x).some((w) => s.has(w));
+    // Een vestiging die bij geen enkele locatie hoort (bv. een schoolnaam): dan kunnen we het niet uitsluiten
+    return v.some((x) => past(x, hier) || !alle.some((s) => past(x, s)));
+  }
+
   // Doelgroep van een les (oudere lessen zonder veld zijn voor jongeren)
   const doelgroepVan = (les) => les.doelgroep === "volwassenen" ? "volwassenen" : "jongeren";
   // Jazz-Pop-Rock herken je aan "(JPR)" achter de naam, bv. "Zang (JPR)"
@@ -362,6 +375,6 @@
   // Publieke versie: zonder interne notities
   function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; delete k.leerkrachten; delete k.vakken; k.lessen.forEach((l) => delete l.notitie); return k; }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
-  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, werktOp, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, werktOp, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
 })(typeof window !== "undefined" ? window : globalThis);

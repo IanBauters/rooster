@@ -46,6 +46,7 @@
       const t = lijstLkr.find((x) => x.naam === l.lkr);
       const wat = l.soort === "individueel" ? l.instrument : l.vak;
       if (!t) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${naam(l)}: ${l.lkr} staat niet in de lijst met leerkrachten`, lessen: [l.id] });
+      else if (!RW.werktOp(j, t, l.loc)) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${naam(l)}: ${l.lkr} werkt niet in ${RW.locNaam(j, l.loc)} (vestigingen: ${t.vestigingen.join(", ")})`, lessen: [l.id] });
       else if (wat && (t.vakken || []).length && !t.vakken.some((v) => v.toLowerCase() === wat.toLowerCase())) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${naam(l)}: bij ${l.lkr} staat ${wat} niet bij de vakken`, lessen: [l.id] });
     }
     // 3. Lessen die de publieke site niet zal tonen

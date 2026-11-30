@@ -361,3 +361,7 @@ button { cursor: pointer; }
 .les.kort .kortloc { display: inline; }
 
 .pop .uitleg { color: var(--grijs); }
+
+/* Exo 2 zit optisch iets lager dan het midden: iconen naast tekst 1px zakken, zodat ze in lijn staan */
+:is(button, a, label, .opslagstatus):not(.ikoon):not(.rond):not(.sluit) > .ic:not(.groot) { transform: translateY(1px); }
+.menuitem .menunaam > .ic { transform: translateY(1px); }

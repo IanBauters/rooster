@@ -417,7 +417,7 @@ table.lptabel thead th { position: static; }
 .beheer .hoofd.vol { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 20px; }
 .hoofd.vol > .inhoud { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hoofd.vol > .inhoud > * { flex: none; }
-.hoofd.vol > .inhoud > .tabelwrap { flex: 1 1 auto; min-height: 160px; overflow: auto; }
+.hoofd.vol > .inhoud > .tabelwrap { flex: 0 1 auto; min-height: 0; overflow: auto; }
 table.data td.tekst > span { padding: 0 !important; display: inline !important; }
 
 /* vakken en instrumenten */

@@ -238,6 +238,8 @@
     const vol = hoofd.classList.contains("vol");
     hoofd.scrollTop = B.vorigeWeergave !== B.weergave || vol ? 0 : top;
     B.vorigeWeergave = B.weergave;
+    // Onthoud het onderdeel in het adres (#weekrooster), zodat herladen je op dezelfde plek houdt
+    if (location.hash !== "#" + B.weergave) { try { history.replaceState(null, "", "#" + B.weergave); } catch (e) {} }
     herstelFocus(k);
     if (window.BH.naRender) window.BH.naRender();
   }
@@ -344,7 +346,8 @@
     $("#aanmeldscherm").hidden = true; $("#app").hidden = false;
     let vorig = null; try { vorig = localStorage.getItem("roosterwijzer-beheerjaar"); } catch (e) {}
     if (vorig && B.store.jaren[vorig]) kiesJaar(vorig);
-    B.weergave = Object.keys(B.store.jaren).length ? "overzicht" : "schooljaren";
+    const gevraagd = location.hash.slice(1);
+    B.weergave = !Object.keys(B.store.jaren).length ? "schooljaren" : (window.BH.weergaven[gevraagd] ? gevraagd : "overzicht");
     render();
   }
   window.addEventListener("beforeunload", (e) => { if (B.vuil) { e.preventDefault(); e.returnValue = ""; } });

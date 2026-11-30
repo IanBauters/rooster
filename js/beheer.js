@@ -185,11 +185,11 @@
     el.innerHTML = `<div class="opslagstatus" aria-live="polite">${status}</div>
       <div class="opslagmodus">${B.modus === "server" ? (publiek ? "Dit jaar is publiek: wijzigingen worden pas zichtbaar als je bewaart." : "Concept: wordt automatisch bewaard, maar is niet publiek.") : "Lokale modus: bewaard in deze browser."}</div>
       <div class="ongedaanrij">
-        <button type="button" id="ongedaan" data-f="ongedaan" ${t ? "" : "disabled"} title="${t ? "Ongedaan maken: " + esc(t.label) : "Niets om ongedaan te maken"} (Ctrl/Cmd+Z)">${ic("terug")}<span>Ongedaan</span></button>
-        <button type="button" id="opnieuw" data-f="opnieuw" ${v ? "" : "disabled"} title="${v ? "Opnieuw: " + esc(v.label) : "Niets om opnieuw te doen"} (Ctrl/Cmd+Shift+Z)">${ic("vooruit")}<span>Opnieuw</span></button>
+        <button type="button" id="ongedaan" data-f="ongedaan" ${t ? "" : "disabled"} title="${t ? "Ongedaan maken: " + esc(t.label) : "Niets om ongedaan te maken"} (Ctrl/Cmd+Z)">${ic("terug")}<span class="label">Ongedaan</span></button>
+        <button type="button" id="opnieuw" data-f="opnieuw" ${v ? "" : "disabled"} title="${v ? "Opnieuw: " + esc(v.label) : "Niets om opnieuw te doen"} (Ctrl/Cmd+Shift+Z)">${ic("vooruit")}<span class="label">Opnieuw</span></button>
       </div>
       <p class="sr" aria-live="polite">${t ? B.terug.length + " stappen om ongedaan te maken." : ""}</p>
-      ${publiek || B.modus === "lokaal" || B.fout || B.vuil ? `<button type="button" class="hoofdknop" id="bewaar" data-f="bewaar" ${B.vuil || B.fout ? "" : "disabled"}>${ic("bewaar")} ${publiek && B.modus === "server" ? "Bewaren (meteen publiek)" : "Bewaren"}</button>` : ""}`;
+      ${publiek || B.modus === "lokaal" || B.fout || B.vuil ? `<button type="button" class="hoofdknop" id="bewaar" data-f="bewaar" ${B.vuil || B.fout ? "" : "disabled"}>${ic("bewaar")} <span class="label">${publiek && B.modus === "server" ? "Bewaren (meteen publiek)" : "Bewaren"}</span></button>` : ""}`;
     $("#ongedaan").onclick = ongedaan;
     $("#opnieuw").onclick = opnieuw;
     const bk = $("#bewaar");
@@ -204,7 +204,7 @@
     const telling = { overzicht: J() ? window.BH.analyse(J()).filter((p) => p.ernst === "fout").length : 0, lessen: J() ? J().lessen.length : 0 };
     el.innerHTML = MENU.map((m) => m.kop ? `<div class="menukop">${m.kop}</div>` :
       `<button type="button" class="menuitem ${B.weergave === m.id ? "aan" : ""}" data-w="${m.id}" data-f="menu-${m.id}" ${B.weergave === m.id ? 'aria-current="page"' : ""} ${!J() && !["schooljaren", "gebruikers"].includes(m.id) ? "disabled" : ""}>
-        <span class="menunaam">${ic(m.ic)} ${m.naam}</span>
+        <span class="menunaam" title="${m.naam}">${ic(m.ic)} <span class="label">${m.naam}</span></span>
         ${m.id === "overzicht" && telling.overzicht ? `<span class="badge fout" title="${telling.overzicht} problemen">${telling.overzicht}<span class="sr"> problemen</span></span>` : ""}
         ${m.id === "lessen" ? `<span class="teller">${telling.lessen}</span>` : ""}
       </button>`).join("");
@@ -217,6 +217,34 @@
     el.innerHTML = `<div><b>${esc(B.ik.naam || B.ik.email)}</b><span>${esc(B.ik.email)} · ${B.ik.rol}</span></div>
       <button type="button" id="afmelden" title="Afmelden">${ic("uit")}<span class="sr">Afmelden</span></button>`;
     $("#afmelden").onclick = async () => { await vraag("/api/afmelden", { method: "POST" }).catch(() => {}); location.reload(); };
+  }
+
+  // ---------- smalle zijbalk (burger) ----------
+  function zetSmal(smal) {
+    document.body.classList.toggle("smal", smal);
+    const b = $("#burger"); if (!b) return;
+    b.setAttribute("aria-expanded", String(!smal));
+    b.title = smal ? "Menu groter maken" : "Menu verkleinen";
+    b.querySelector(".sr").textContent = b.title;
+    try { localStorage.setItem("roosterwijzer-smal", smal ? "1" : ""); } catch (e) {}
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("#burger")) { zetSmal(!document.body.classList.contains("smal")); const k = $("#b-kalender"); if (k) BH.render(); } });
+
+  // ---------- versie: wanneer is deze versie gepusht, en is er een nieuwere? ----------
+  async function toonVersie() {
+    const el = $("#versie"), V = window.RW_VERSIE; if (!el || !V) return;
+    const fmtTijd = (iso) => new Date(iso).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    el.innerHTML = `<span class="punt grijs"></span><span class="label">Versie van ${fmtTijd(V.tijd)}</span>`;
+    el.title = "Versie van " + fmtTijd(V.tijd);
+    if (!V.repo) return;
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/${V.repo}/main/js/versie.js?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const m = (await r.text()).match(/"id":\s*"([^"]+)"[\s\S]*?"tijd":\s*"([^"]+)"/);
+      if (!m) return;
+      if (m[1] === V.id) { el.innerHTML = `<span class="punt groen"></span><span class="label">Laatste versie · ${fmtTijd(V.tijd)}</span>`; el.title = "Je werkt met de laatste versie, van " + fmtTijd(V.tijd); }
+      else { el.innerHTML = `<span class="punt geel"></span><span class="label">Nieuwere versie van ${fmtTijd(m[2])} · <button type="button" class="linkknop licht" id="herlaad">herladen</button></span>`; el.title = "Er is een nieuwere versie, van " + fmtTijd(m[2]); $("#herlaad").onclick = () => location.reload(); }
+    } catch (e) { /* offline of geblokkeerd: enkel de versie tonen */ }
   }
 
   // ---------- hoofdinhoud ----------
@@ -344,6 +372,8 @@
       B.modus = "lokaal"; B.store = laadLokaal();
     }
     $("#aanmeldscherm").hidden = true; $("#app").hidden = false;
+    try { zetSmal(localStorage.getItem("roosterwijzer-smal") === "1"); } catch (e) {}
+    toonVersie();
     let vorig = null; try { vorig = localStorage.getItem("roosterwijzer-beheerjaar"); } catch (e) {}
     if (vorig && B.store.jaren[vorig]) kiesJaar(vorig);
     const gevraagd = location.hash.slice(1);

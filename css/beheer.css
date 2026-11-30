@@ -420,3 +420,30 @@ table.data td.tekst > span { padding: 0 !important; display: inline !important; 
 .vakkentabel th:nth-child(1) { width: 22%; } .vakkentabel th:nth-child(2) { width: 130px; } .vakkentabel th:nth-child(3) { width: 110px; } .vakkentabel th:nth-child(5) { width: 220px; } .vakkentabel th:nth-child(6) { width: 70px; } .vakkentabel th:nth-child(7) { width: 50px; }
 .jarenlijst .acties { align-items: center; }
 .jarenlijst .acties > .zacht { font-size: .84rem; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; }
+
+/* ---------- burger: smalle zijbalk ---------- */
+.burger { border: 0; background: var(--zij-kaart); color: var(--zij-tekst); width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.burger:hover { background: var(--zij-kaart2); }
+.beheer .merk { gap: 12px; }
+body.smal .beheer .app, body.smal.beheer .app { grid-template-columns: 76px minmax(0, 1fr); }
+body.smal .zijbalk { padding: 18px 12px; align-items: center; }
+body.smal .zijbalk .label, body.smal .merk .naam, body.smal .jaarkaart, body.smal .opslagmodus, body.smal .opslagstatus,
+body.smal .menukop, body.smal .teller, body.smal .gebruikerkaart > div, body.smal .gebruikerkaart .klein { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.smal .merk { padding: 0; justify-content: center; }
+body.smal .opslag { padding: 8px; width: 100%; }
+body.smal .ongedaanrij { grid-template-columns: 1fr; }
+body.smal .ongedaanrij button, body.smal .opslag .hoofdknop { padding: 9px 0; }
+body.smal .menu { width: 100%; }
+body.smal .menuitem { justify-content: center; padding: 10px 0; position: relative; }
+body.smal .menuitem .badge { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; font-size: .62rem; padding: 0 4px; }
+body.smal .gebruikerkaart { padding: 6px; justify-content: center; width: 100%; }
+body.smal .terugknop { padding: 8px; }
+body.smal .versie { justify-content: center; }
+/* versie onderaan */
+.versie { display: flex; align-items: center; gap: 8px; font-size: .74rem; color: var(--zij-zacht); margin: 0; padding: 0 6px; }
+.versie .punt.grijs { background: #8a8a84; }
+.linkknop.licht { color: #fff; font-size: inherit; }
+body.smal .gebruikerkaart:not(:has(button)) { display: none; }
+body.smal .opslag { align-items: center; }
+body.smal .opslag .ongedaanrij, body.smal .opslag .hoofdknop { width: 100%; }
+body.smal .gebruikerkaart:not(:has(button)) + .versie { margin-top: auto; }

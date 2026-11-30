@@ -14,16 +14,18 @@
   <div id="aanmeldscherm" class="aanmeldscherm" hidden></div>
 
   <div class="app" id="app" hidden>
-    <aside class="zijbalk" aria-label="Menu">
+    <aside class="zijbalk" id="zijbalk" aria-label="Menu">
       <div class="merk">
+        <button type="button" class="burger" id="burger" aria-controls="zijbalk" aria-expanded="true" title="Menu verkleinen"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="sr">Menu verkleinen</span></button>
         <h1 class="naam"><span>Conservatorium</span><span>Kortrijk</span></h1>
       </div>
-      <a class="terugknop" href="index.html"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Naar de publieke site</a>
+      <a class="terugknop" href="index.html" title="Naar de publieke site"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> <span class="label">Naar de publieke site</span></a>
 
       <section id="jaarkaart" class="jaarkaart" aria-label="Schooljaar"></section>
       <section id="opslag" class="opslag" aria-label="Bewaren"></section>
       <nav id="menu" class="menu" aria-label="Onderdelen"></nav>
       <section id="gebruiker" class="gebruikerkaart"></section>
+      <p id="versie" class="versie" aria-live="polite"></p>
     </aside>
 
     <main class="hoofd" id="hoofd" tabindex="-1">
@@ -42,6 +44,7 @@
 
   <script src="js/kern.js"></script>
   <script src="js/formaat.js"></script>
+  <script src="js/versie.js"></script>
   <script src="js/dko3.js"></script>
   <script src="js/beheer.js"></script>
   <script src="js/beheer-week.js"></script>

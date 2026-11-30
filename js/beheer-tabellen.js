@@ -260,7 +260,7 @@
         <div class="filterrij"><label class="filterkop" for="lk-zoek">Zoeken</label><input id="lk-zoek" class="zoekveld" type="search" value="${esc(F.zoek)}" placeholder="naam of vak, bv. cello" data-f="lk-zoek">
           ${nF ? `<button type="button" class="tekstknop" id="lk-wis" data-f="lk-wis">${ic("kruis")} Filters wissen (${nF})</button>` : ""}</div>
         <div class="filterrij"><span class="filterkop" id="lkf-d">Domein</span><div class="chips" role="group" aria-labelledby="lkf-d">${Object.entries(j.domeinen).map(([d, x]) => chip("domein", d, esc(x.naam), F.domeinen.includes(d))).join("")}</div>
-          <span class="filterkop" id="lkf-l">Lessen</span><div class="chips" role="group" aria-labelledby="lkf-l">${chip("lessen", "met", "Met lessen", F.lessen === "met")}${chip("lessen", "zonder", "Nog geen lessen", F.lessen === "zonder")}</div></div>
+          <span class="filtergroep"><span class="filterkop" id="lkf-l">Lessen</span><span class="chips" role="group" aria-labelledby="lkf-l">${chip("lessen", "met", "Met lessen", F.lessen === "met")}${chip("lessen", "zonder", "Nog geen lessen", F.lessen === "zonder")}</span></span></div>
         ${vestigingen.length ? `<div class="filterrij"><span class="filterkop" id="lkf-v">Vestiging</span><div class="chips" role="group" aria-labelledby="lkf-v">${vestigingen.map((v) => chip("vestiging", v, esc(v), F.vestigingen.includes(v))).join("")}</div></div>` : ""}
       </section>
       <p class="resultaat" aria-live="polite"><b>${lijst.length}</b> van ${alle.length} leerkrachten</p>` : "";

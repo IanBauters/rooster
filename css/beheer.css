@@ -459,7 +459,7 @@ body.smal .versie { padding: 0 6px; }
 
 /* Filterbalk: alle knoppen, keuzelijsten en zoekvelden even hoog (34px) */
 .filterpaneel .chip { height: 34px; padding: 0 12px; box-sizing: border-box; line-height: 1; }
-.filterpaneel .chipgroep { height: 34px; padding: 2px; box-sizing: border-box; align-items: center; gap: 3px; }
+.filterpaneel .chipgroep { min-height: 34px; height: auto; padding: 2px; box-sizing: border-box; align-items: center; gap: 3px; border-radius: 18px; }
 .filterpaneel .chipgroep .chip { height: 28px; padding: 0 10px; }
 .filterpaneel .select.licht select { height: 34px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
 .filterpaneel .zoekveld { height: 34px; padding: 0 12px; box-sizing: border-box; }
@@ -502,3 +502,8 @@ body.smal .opslag { width: auto; }
 body.smal .versie { padding-left: 17.5px; padding-right: 0; }
 .beheer .menuitem .menunaam, .beheer .terugknop { gap: 12px; }
 .beheer .menuitem .menunaam .label { margin-left: -4px; }
+
+/* Label en zijn veld blijven samen als de filterrij moet afbreken */
+.filtergroep { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; flex-wrap: nowrap; }
+.filtergroep > .filterkop { min-width: 0 !important; margin-left: 0 !important; }
+.filtergroep .select { display: inline-block; }

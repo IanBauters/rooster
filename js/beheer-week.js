@@ -377,9 +377,12 @@
         const q = veld.value; if (q.length < 2) return;
         const hit = kandidaten.find((k) => k.toLowerCase().startsWith(q.toLowerCase())) || kandidaten.find((k) => k.toLowerCase().split(/\s+/).some((w) => w.startsWith(q.toLowerCase())));
         if (!hit || hit.toLowerCase() === q.toLowerCase()) return;
-        if (hit.toLowerCase().startsWith(q.toLowerCase())) { veld.value = q + hit.slice(q.length); veld.setSelectionRange(q.length, hit.length); }
+        if (hit.toLowerCase().startsWith(q.toLowerCase())) { veld.value = hit; veld.setSelectionRange(q.length, hit.length); }
       });
     };
+    // Klikken op een suggestie mag het veld niet eerst laten "afronden" (anders bewaart het de half getypte tekst
+    // en verdwijnt de knop onder je muis): focus in het veld houden, de klik vult de keuze in.
+    $$(".suggesties .chip", p).forEach((c) => c.addEventListener("mousedown", (e) => e.preventDefault()));
     aanvullen($("#p-vak", p), sugg);
     aanvullen($("#p-instrument", p), instr);
     aanvullen($("#p-lkr", p), lkrs);
@@ -395,9 +398,11 @@
         const tip = $(".meer-tip", box); if (tip) tip.hidden = !!q;
       });
     });
-    $$("[data-vak]", p).forEach((b) => (b.onclick = () => zet("vak", b.dataset.vak)));
-    $$("[data-instr]", p).forEach((b) => (b.onclick = () => zet("instrument", b.dataset.instr)));
-    $$("[data-lkr]", p).forEach((b) => (b.onclick = () => zet("lkr", b.dataset.lkr)));
+    // Bij een klik op een suggestie: het veld zelf niet meer laten bewaren (anders wint de half getypte tekst)
+    const kies = (veldId, veld, waarde) => { const v = $("#" + veldId, p); if (v) { v.onchange = null; v.value = waarde; } zet(veld, waarde); };
+    $$("[data-vak]", p).forEach((b) => (b.onclick = () => kies("p-vak", "vak", b.dataset.vak)));
+    $$("[data-instr]", p).forEach((b) => (b.onclick = () => kies("p-instrument", "instrument", b.dataset.instr)));
+    $$("[data-lkr]", p).forEach((b) => (b.onclick = () => kies("p-lkr", "lkr", b.dataset.lkr)));
     $$("[data-lj]", p).forEach((b) => (b.onclick = () => {
       const x = b.dataset.lj, lj = new Set(l.leerjaren || []);
       lj.has(x) ? lj.delete(x) : lj.add(x);

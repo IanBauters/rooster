@@ -8,7 +8,7 @@
 
   // ---------- lessen als tabel ----------
   const KOLOMMEN = [
-    { v: "domein", t: "Domein", k: "kol-kort" }, { v: "soort", t: "Soort", k: "kol-kort" }, { v: "vak", t: "Vak", k: "kol-tekst" },
+    { v: "domein", t: "Domein", k: "kol-kort" }, { v: "soort", t: "Soort", k: "kol-kort" }, { v: "doelgroep", t: "Voor", k: "kol-kort" }, { v: "vak", t: "Vak", k: "kol-tekst" },
     { v: "instrument", t: "Instrument", k: "kol-mid" }, { v: "leerjaren", t: "Leerjaren", k: "kol-mid" }, { v: "groep", t: "Groep", k: "kol-smal" },
     { v: "reeks", t: "Reeks", k: "kol-smal" }, { v: "dag", t: "Dag", k: "kol-smal" }, { v: "van", t: "Van", k: "kol-smal" }, { v: "tot", t: "Tot", k: "kol-smal" },
     { v: "loc", t: "Locatie", k: "kol-mid" }, { v: "lkr", t: "Leerkracht", k: "kol-tekst" }, { v: "bezetting", t: "Bezetting", k: "kol-mid" }
@@ -29,6 +29,7 @@
       switch (k.v) {
         case "domein": return sel(Object.entries(j.domeinen).map(([x, d]) => [x, d.naam]));
         case "soort": return sel([["groep", "Groep"], ["individueel", "Individueel"]]);
+        case "doelgroep": return `<select data-id="${l.id}" data-v="doelgroep" data-f="${id}" aria-label="${esc(lab)}">${opt([["jongeren", "Jongeren"], ["volwassenen", "Volwassenen"]], RW.doelgroepVan(l))}</select>`;
         case "dag": return sel(RW.DAGEN.map((d) => [d, RW.DAGNAAM[d].slice(0, 2)]));
         case "loc": return sel(Object.entries(j.locaties).map(([x, d]) => [x, d.naam]));
         case "bezetting": return `<span class="celbez">${bezettingHtml(l.bezetting, false)}${sel(Object.entries(RW.BEZETTING).map(([x, d]) => [x, d.naam]))}</span>`;
@@ -62,7 +63,9 @@
       let w = v.value.trim();
       if (v.dataset.v === "leerjaren") w = w.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
       if (v.dataset.v === "van" || v.dataset.v === "tot") { const m = w.match(/^(\d{1,2})[:.u]?(\d{2})?$/); if (m) w = RW.fmt(+m[1] * 60 + +(m[2] || 0)); }
-      wijzig(`${v.dataset.v} van ${l.vak || "les"}`, (jj) => { jj.lessen.find((x) => x.id === l.id)[v.dataset.v] = w; });
+      const naarJpr = (v.dataset.v === "vak" || v.dataset.v === "instrument") && RW.isJpr(w) && l.richting !== "jpr" && j.leerplan.graden.some((g) => g.domein === l.domein && g.richtingen.some((r) => r.id === "jpr"));
+      wijzig(`${v.dataset.v} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[v.dataset.v] = w; if (naarJpr) x.richting = "jpr"; });
+      if (naarJpr) toast("Richting op Jazz-Pop-Rock gezet (de naam eindigt op JPR).");
     }));
     $$("[data-open]", el).forEach((b) => (b.onclick = () => BH.openPaneel(b.dataset.open, b)));
     $$("[data-kopie]", el).forEach((b) => (b.onclick = () => { const l = j.lessen.find((x) => x.id === b.dataset.kopie); const k = { ...JSON.parse(JSON.stringify(l)), id: RW.uid() }; wijzig("les gedupliceerd", (jj) => jj.lessen.push(k)); toast("Kopie gemaakt."); }));

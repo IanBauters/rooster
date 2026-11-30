@@ -50,7 +50,7 @@
       if (!g || !r) continue;
       for (const o of r.onderdelen) {
         if (o.optioneel && !k.opt.includes(o.id)) continue;
-        uit.push({ sleutel: dom + "|" + o.id, dom, o, g, r, ctx: { domein: dom, lj: k.lj, richting: r.id, instrument: k.instrument, locaties: S.locaties } });
+        uit.push({ sleutel: dom + "|" + o.id, dom, o, g, r, ctx: { domein: dom, doelgroep: S.doelgroep, lj: k.lj, richting: r.id, instrument: k.instrument, locaties: S.locaties } });
       }
     }
     return uit;
@@ -175,10 +175,10 @@
       const opt = r.onderdelen.filter((o) => o.optioneel);
       if (opt.length) h += `<p class="veldlabel">${t("keuzevakken")}</p><div class="vinkjes">` + opt.map((o) => `<label class="vinkje"><input type="checkbox" name="opt-${dom}" value="${esc(o.id)}" ${k.opt.includes(o.id) ? "checked" : ""}><span class="box">${ic("vink")}</span><span>${esc(o.label)}</span></label>`).join("") + `</div>`;
       if (indiv) {
-        const ins = RW.instrumentenVoor(J, indiv, { domein: dom, lj: k.lj, richting: r.id });
+        const ins = RW.instrumentenVoor(J, indiv, { domein: dom, doelgroep: S.doelgroep, lj: k.lj, richting: r.id });
         h += `<p class="veldlabel">${esc(indiv.label)}</p>` + (ins.length ? tegels("instrument-" + dom, ins.map((x) => [x, x]), k.instrument, { label: indiv.label }) : `<p class="uitleg">${t("geen_instrumenten", "Er zijn nog geen lessen voor dit leerjaar.")}</p>`);
         if (k.instrument) {
-          const lk = [...new Map(RW.opties(J, indiv, { domein: dom, lj: k.lj, richting: r.id, instrument: k.instrument, locaties: S.locaties }).map((x) => [x.sessies[0].lkr, locNaam(x.sessies[0].loc)])).entries()].filter(([n]) => n);
+          const lk = [...new Map(RW.opties(J, indiv, { domein: dom, doelgroep: S.doelgroep, lj: k.lj, richting: r.id, instrument: k.instrument, locaties: S.locaties }).map((x) => [x.sessies[0].lkr, locNaam(x.sessies[0].loc)])).entries()].filter(([n]) => n);
           if (lk.length > 1) h += `<label class="veldlabel" for="lkr-${dom}">${t("leerkracht")}</label><div class="select"><select id="lkr-${dom}" data-dom="${dom}" class="lkrkeuze"><option value="">${t("geen_voorkeur")}</option>${lk.map(([n, l]) => `<option value="${esc(n)}" ${n === k.lkr ? "selected" : ""}>${esc(n)} · ${esc(l)}</option>`).join("")}</select>${ic("neer")}</div><p class="uitleg">${t("leerkracht_uitleg")}</p>`;
         }
       }

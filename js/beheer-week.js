@@ -12,10 +12,12 @@
   const AS = { week: { min: 13 * 60, max: 22 * 60 }, za: { min: 8 * 60, max: 17 * 60 } };
 
   // ---------- leerjaren ----------
-  function alleLeerjaren(j, domeinen) {
+  function alleLeerjaren(j, domeinen, doelgroepen) {
     const set = new Set();
-    for (const g of j.leerplan.graden) if (!domeinen || !domeinen.length || domeinen.includes(g.domein)) g.leerjaren.forEach((x) => set.add(x));
-    for (const l of j.lessen) if (!domeinen || !domeinen.length || domeinen.includes(l.domein)) (l.leerjaren || []).forEach((x) => set.add(x));
+    const okD = (d) => !domeinen || !domeinen.length || domeinen.includes(d);
+    const okG = (g) => !doelgroepen || !doelgroepen.length || doelgroepen.includes(g);
+    for (const g of j.leerplan.graden) if (okD(g.domein) && okG(g.doelgroep)) g.leerjaren.forEach((x) => set.add(x));
+    for (const l of j.lessen) if (okD(l.domein) && okG(RW.doelgroepVan(l))) (l.leerjaren || []).forEach((x) => set.add(x));
     return [...set].sort((a, b) => a.localeCompare(b, "nl", { numeric: true }));
   }
   const graadVan = (lj) => String(lj).split(".")[0];
@@ -23,6 +25,7 @@
   // ---------- filters ----------
   function filterLes(l, f = B.filters) {
     if (f.domeinen.length && !f.domeinen.includes(l.domein)) return false;
+    if ((f.doelgroepen || []).length && !f.doelgroepen.includes(RW.doelgroepVan(l))) return false;
     if (f.leerjaren.length && !(l.leerjaren || []).some((x) => f.leerjaren.includes(x))) return false;
     if (f.locaties.length && !f.locaties.includes(l.loc)) return false;
     if (!f.groep && l.soort === "groep") return false;
@@ -34,17 +37,19 @@
     }
     return true;
   }
-  const actieveFilters = (f = B.filters) => f.domeinen.length + f.leerjaren.length + f.locaties.length + (!f.groep || !f.individueel ? 1 : 0) + (f.lkr ? 1 : 0) + (f.zoek ? 1 : 0);
+  const actieveFilters = (f = B.filters) => f.domeinen.length + (f.doelgroepen || []).length + f.leerjaren.length + f.locaties.length + (!f.groep || !f.individueel ? 1 : 0) + (f.lkr ? 1 : 0) + (f.zoek ? 1 : 0);
 
   function filterHtml(j) {
     const f = B.filters;
     const chip = (soort, waarde, tekst, aan) => `<button type="button" class="chip ${aan ? "aan" : ""}" aria-pressed="${aan}" data-filter="${soort}" data-waarde="${esc(waarde)}" data-f="f-${soort}-${esc(waarde)}">${tekst}</button>`;
-    const ljn = alleLeerjaren(j, f.domeinen);
+    f.doelgroepen = f.doelgroepen || [];
+    const ljn = alleLeerjaren(j, f.domeinen, f.doelgroepen);
     const graden = [...new Set(ljn.map(graadVan))];
     const lkrs = [...new Set([...(j.leerkrachten || []).map((x) => x.naam), ...j.lessen.map((l) => l.lkr)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const n = actieveFilters();
     return `<section class="filterpaneel" aria-label="Filters">
-      <div class="filterrij"><span class="filterkop" id="fk-dom">Domein</span><div class="chips" role="group" aria-labelledby="fk-dom">${Object.entries(j.domeinen).map(([id, d]) => chip("domein", id, esc(d.naam), f.domeinen.includes(id))).join("")}</div></div>
+      <div class="filterrij"><span class="filterkop" id="fk-dom">Domein</span><div class="chips" role="group" aria-labelledby="fk-dom">${Object.entries(j.domeinen).map(([id, d]) => chip("domein", id, esc(d.naam), f.domeinen.includes(id))).join("")}</div>
+        <span class="filtergroep"><span class="filterkop" id="fk-doel">Voor</span><span class="chips" role="group" aria-labelledby="fk-doel">${chip("doelgroep", "jongeren", "Kinderen &amp; jongeren", f.doelgroepen.includes("jongeren"))}${chip("doelgroep", "volwassenen", "Volwassenen", f.doelgroepen.includes("volwassenen"))}</span></span></div>
       <div class="filterrij"><span class="filterkop" id="fk-lj">Graad + leerjaar</span><div class="chips" role="group" aria-labelledby="fk-lj">${graden.map((g) => {
         const inG = ljn.filter((x) => graadVan(x) === g);
         const alle = inG.every((x) => f.leerjaren.includes(x));
@@ -66,10 +71,11 @@
       const w = b.dataset.waarde;
       switch (b.dataset.filter) {
         case "domein": wissel(f.domeinen, w); break;
+        case "doelgroep": f.doelgroepen = f.doelgroepen || []; wissel(f.doelgroepen, w); break;
         case "locatie": wissel(f.locaties, w); break;
         case "leerjaar": wissel(f.leerjaren, w); break;
         case "graad": {
-          const inG = alleLeerjaren(j, f.domeinen).filter((x) => graadVan(x) === w);
+          const inG = alleLeerjaren(j, f.domeinen, f.doelgroepen).filter((x) => graadVan(x) === w);
           const alle = inG.every((x) => f.leerjaren.includes(x));
           f.leerjaren = f.leerjaren.filter((x) => !inG.includes(x));
           if (!alle) f.leerjaren.push(...inG);
@@ -83,11 +89,12 @@
     const lk = $("#f-lkr", el); if (lk) lk.onchange = () => { f.lkr = lk.value; BH.render(); };
     const z = $("#f-zoek", el);
     if (z) { let t; z.oninput = () => { clearTimeout(t); t = setTimeout(() => { f.zoek = z.value.trim(); BH.render(); }, 250); }; }
-    const w = $("#f-wis", el); if (w) w.onclick = () => { Object.assign(f, { domeinen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" }); BH.render(); };
+    const w = $("#f-wis", el); if (w) w.onclick = () => { Object.assign(f, { domeinen: [], doelgroepen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" }); BH.render(); };
   }
   function filterSamenvatting(j) {
     const f = B.filters, d = [];
     if (f.domeinen.length) d.push(f.domeinen.map((x) => j.domeinen[x]?.naam).join(", "));
+    if ((f.doelgroepen || []).length === 1) d.push(f.doelgroepen[0] === "volwassenen" ? "volwassenen" : "kinderen en jongeren");
     if (f.leerjaren.length) d.push("leerjaar " + f.leerjaren.join(", "));
     if (f.locaties.length) d.push(f.locaties.map((x) => RW.locNaam(j, x)).join(", "));
     if (!f.groep) d.push("enkel individuele lessen"); if (!f.individueel) d.push("enkel groepslessen");
@@ -124,7 +131,7 @@
     const top = (x.v - as.min) * PX, h = Math.max((x.t - x.v) * PX - 2, 22);
     const breed = 100 / x.n;
     const titel = l.vak || "(geen vak)";
-    const sub = [l.soort === "individueel" ? l.instrument : (l.groep ? "groep " + l.groep : ""), (l.leerjaren || []).join(", ")].filter(Boolean).join(" · ");
+    const sub = [l.soort === "individueel" ? l.instrument : (l.groep ? "groep " + l.groep : ""), (l.leerjaren || []).join(", "), RW.doelgroepVan(l) === "volwassenen" ? "volw." : ""].filter(Boolean).join(" · ");
     const kort = h < 60;
     return `<button type="button" class="bles ${KLEUR[l.domein] || "k-blauw"} ${l.soort === "individueel" ? "indiv" : ""} ${l.bezetting === "rood" ? "volzet" : ""} ${kort ? "kort" : ""} ${B.paneelLes === l.id ? "actief" : ""}"
       data-les="${esc(l.id)}" data-f="les-${esc(l.id)}" style="top:${top}px;height:${h}px;left:calc(${breed * x.baan}% + 2px);width:calc(${breed}% - 4px)"
@@ -197,7 +204,7 @@
   }
 
   function printLijst(lessen, j) {
-    const rij = (l) => `<tr><td>${esc(l.van)}–${esc(l.tot)}</td><td>${esc(j.domeinen[l.domein]?.naam || "")}</td><td><b>${esc(l.vak)}</b>${l.instrument ? " · " + esc(l.instrument) : ""}${l.groep ? " · groep " + esc(l.groep) : ""}</td><td>${esc((l.leerjaren || []).join(", "))}</td><td>${esc(l.lkr)}</td><td>${esc(RW.locNaam(j, l.loc))}</td><td>${esc(RW.BEZETTING[l.bezetting]?.naam || "")}</td></tr>`;
+    const rij = (l) => `<tr><td>${esc(l.van)}–${esc(l.tot)}</td><td>${esc(j.domeinen[l.domein]?.naam || "")}</td><td><b>${esc(l.vak)}</b>${l.instrument ? " · " + esc(l.instrument) : ""}${l.groep ? " · groep " + esc(l.groep) : ""}</td><td>${esc((l.leerjaren || []).join(", "))}${RW.doelgroepVan(l) === "volwassenen" ? " (volw.)" : ""}</td><td>${esc(l.lkr)}</td><td>${esc(RW.locNaam(j, l.loc))}</td><td>${esc(RW.BEZETTING[l.bezetting]?.naam || "")}</td></tr>`;
     return `<p class="afdrukfilter">Filter: ${esc(filterSamenvatting(j))} · ${lessen.length} lessen</p>` + RW.DAGEN.map((d) => {
       const ls = lessen.filter((l) => l.dag === d).sort((a, b) => RW.toMin(a.van) - RW.toMin(b.van) || String(a.vak).localeCompare(b.vak));
       if (!ls.length) return "";
@@ -286,6 +293,7 @@
     const basis = {
       domein: f.domeinen.length === 1 ? f.domeinen[0] : (B.laatsteDomein || "muziek"),
       soort: !f.groep ? "individueel" : "groep",
+      doelgroep: (f.doelgroepen || []).length === 1 ? f.doelgroepen[0] : "jongeren",
       leerjaren: [...f.leerjaren], loc: f.locaties.length === 1 ? f.locaties[0] : (B.laatsteLoc || "kortrijk"), lkr: f.lkr || ""
     };
     const l = RW.nieuweLes({ ...basis, ...extra });
@@ -306,8 +314,9 @@
     if (!l) { BH.sluitPaneel(false); return; }
     const k = document.activeElement && p.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     p.hidden = false; document.body.classList.add("paneel-open");
-    const graden = j.leerplan.graden.filter((g) => g.domein === l.domein);
-    const ljn = alleLeerjaren(j, [l.domein]);
+    const doel = RW.doelgroepVan(l);
+    const graden = j.leerplan.graden.filter((g) => g.domein === l.domein && g.doelgroep === doel);
+    const ljn = alleLeerjaren(j, [l.domein], [doel]);
     const richtingen = [...new Map(graden.flatMap((g) => g.richtingen).filter((r) => r.id !== "algemeen").map((r) => [r.id, r])).values()];
     const vakken = [...new Set(graden.flatMap((g) => g.richtingen.flatMap((r) => r.onderdelen.filter((o) => o.soort === l.soort).flatMap((o) => o.vakken))))].filter(Boolean);
     const bestaand = [...new Set(j.lessen.filter((x) => x.domein === l.domein && x.soort === l.soort && x.vak).map((x) => x.vak))];
@@ -330,6 +339,9 @@
             <button type="button" role="radio" aria-checked="${l.soort === "groep"}" class="${l.soort === "groep" ? "aan" : ""}" data-soort="groep" data-f="p-soort-groep">Groepsles</button>
             <button type="button" role="radio" aria-checked="${l.soort === "individueel"}" class="${l.soort === "individueel" ? "aan" : ""}" data-soort="individueel" data-f="p-soort-indiv">Individueel</button></div></div>
         </div>
+        <div><span class="labelachtig" id="p-doel-l">Voor</span><div class="segment klein" role="radiogroup" aria-labelledby="p-doel-l">
+          <button type="button" role="radio" aria-checked="${doel === "jongeren"}" class="${doel === "jongeren" ? "aan" : ""}" data-doel="jongeren" data-f="p-doel-j">Kinderen &amp; jongeren</button>
+          <button type="button" role="radio" aria-checked="${doel === "volwassenen"}" class="${doel === "volwassenen" ? "aan" : ""}" data-doel="volwassenen" data-f="p-doel-v">Volwassenen</button></div></div>
         <div>${tekst("vak", "Vak", l.vak, 'aria-describedby="p-vak-uitleg"')}
           ${sugg.length ? `<div class="suggesties" id="p-vak-uitleg" data-filter-voor="p-vak"><span>Kies:</span>${sugg.map((v, i) => `<button type="button" class="chip klein ${v === l.vak ? "aan" : ""}" data-vak="${esc(v)}" data-f="p-sug-${esc(v)}" ${i >= 12 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${sugg.length > 12 ? `<span class="zacht meer-tip">typ om te zoeken in ${sugg.length} vakken</span>` : ""}</div>` : `<p class="uitleg" id="p-vak-uitleg">De vaknaam moet overeenkomen met een vak in het leerplan, anders verschijnt de les niet op de publieke site.</p>`}</div>
         ${l.soort === "individueel" ? `<div>${tekst("instrument", "Instrument / zang", l.instrument, 'list="" placeholder="bv. Cello"')}${instr.length ? `<div class="suggesties" data-filter-voor="p-instrument">${instr.map((v, i) => `<button type="button" class="chip klein ${v === l.instrument ? "aan" : ""}" data-instr="${esc(v)}" data-f="p-ins-${esc(v)}" ${i >= 12 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${instr.length > 12 ? `<span class="zacht meer-tip">typ om te zoeken in ${instr.length} instrumenten</span>` : ""}</div>` : ""}</div>`
@@ -382,7 +394,9 @@
         toast(`${extra.wat === "vak" ? "Vak" : "Instrument"} ingevuld: ${extra.waarde} (enige dat ${waarde} geeft).`);
         return;
       }
-      wijzig(label || `${veld} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[veld] = waarde; if (veld === "domein") B.laatsteDomein = waarde; if (veld === "loc") B.laatsteLoc = waarde; });
+      const naarJpr = (veld === "vak" || veld === "instrument") && RW.isJpr(waarde) && l.richting !== "jpr" && richtingen.some((r) => r.id === "jpr");
+      wijzig(label || `${veld} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[veld] = waarde; if (naarJpr) x.richting = "jpr"; if (veld === "domein") B.laatsteDomein = waarde; if (veld === "loc") B.laatsteLoc = waarde; });
+      if (naarJpr) toast("Richting op Jazz-Pop-Rock gezet (de naam eindigt op JPR).");
     };
     $(".paneelform", p).onsubmit = (e) => e.preventDefault();
     $("#p-sluit").onclick = () => BH.sluitPaneel();
@@ -394,6 +408,12 @@
       zet(v.dataset.veld, w);
     }));
     $$("[data-soort]", p).forEach((b) => (b.onclick = () => zet("soort", b.dataset.soort, "soort les")));
+    // Andere doelgroep: leerjaren die daar niet bestaan vallen weg
+    $$("[data-doel]", p).forEach((b) => (b.onclick = () => {
+      const nieuw = b.dataset.doel; if (nieuw === doel) return;
+      const geldig = new Set(j.leerplan.graden.filter((g) => g.domein === l.domein && g.doelgroep === nieuw).flatMap((g) => g.leerjaren));
+      wijzig(nieuw === "volwassenen" ? "les voor volwassenen" : "les voor kinderen en jongeren", (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x.doelgroep = nieuw; x.leerjaren = (x.leerjaren || []).filter((lj) => geldig.has(lj)); });
+    }));
     // Aanvullen terwijl je typt: de rest van de eerste naam die begint met wat je typt, geselecteerd.
     // Tab of Enter neemt de naam over; verder typen of Backspace overschrijft.
     const aanvullen = (veld, kandidaten) => {

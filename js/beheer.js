@@ -51,7 +51,7 @@
   const B = {
     modus: "lokaal", magicLink: false, ik: null, store: null, jaar: null,
     weergave: "overzicht", terug: [], vooruit: [], vuil: false, bewaarTimer: null, laatstBewaard: null, fout: null,
-    filters: { domeinen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" },
+    filters: { domeinen: [], doelgroepen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" },
     gebruikers: [], backups: [], laatsteBackup: null
   };
   const J = () => B.store && B.store.jaren[B.jaar];
@@ -248,8 +248,9 @@
   async function toonVersie() {
     const el = $("#versie"), V = window.RW_VERSIE; if (!el || !V) return;
     const fmtTijd = (iso) => new Date(iso).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    el.innerHTML = `<span class="punt grijs"></span><span class="label">Versie van ${fmtTijd(V.tijd)}</span>`;
-    el.title = "Versie van " + fmtTijd(V.tijd);
+    // De versietekst opent de lijst met wijzigingen
+    const knop = (punt, tekst, titel) => { el.innerHTML = `<button type="button" class="versieknop" id="versie-knop" title="${esc(titel)} · klik voor wat er veranderde"><span class="punt ${punt}"></span><span class="label">${tekst}</span></button>`; $("#versie-knop").onclick = toonWijzigingen; };
+    knop("grijs", `Versie van ${fmtTijd(V.tijd)}`, "Versie van " + fmtTijd(V.tijd));
     if (!V.repo) return;
     try {
       const r = await fetch(`https://raw.githubusercontent.com/${V.repo}/main/js/versie.js?t=${Date.now()}`, { cache: "no-store" });
@@ -257,9 +258,21 @@
       const m = (await r.text()).match(/"id":\s*"([^"]+)"[\s\S]*?"tijd":\s*"([^"]+)"/);
       if (!m) return;
       // GitHub bewaart dit bestand tot 5 minuten in een cache: een oudere versie daar betekent niet dat jij achterloopt
-      if (m[1] === V.id || m[2] <= V.tijd) { el.innerHTML = `<span class="punt groen"></span><span class="label">Laatste versie · ${fmtTijd(V.tijd)}</span>`; el.title = "Je werkt met de laatste versie, van " + fmtTijd(V.tijd); }
-      else { el.innerHTML = `<span class="punt geel"></span><span class="label">Nieuwere versie van ${fmtTijd(m[2])} · <button type="button" class="linkknop licht" id="herlaad">herladen</button></span>`; el.title = "Er is een nieuwere versie, van " + fmtTijd(m[2]); $("#herlaad").onclick = () => location.reload(); }
+      if (m[1] === V.id || m[2] <= V.tijd) knop("groen", `Laatste versie · ${fmtTijd(V.tijd)}`, "Je werkt met de laatste versie, van " + fmtTijd(V.tijd));
+      else { knop("geel", `Nieuwere versie van ${fmtTijd(m[2])}`, "Er is een nieuwere versie, van " + fmtTijd(m[2])); el.insertAdjacentHTML("beforeend", `<button type="button" class="linkknop licht" id="herlaad">herladen</button>`); $("#herlaad").onclick = () => location.reload(); }
     } catch (e) { /* offline of geblokkeerd: enkel de versie tonen */ }
+  }
+
+  // Wijzigingen per dag, nieuwste eerst
+  function toonWijzigingen() {
+    const L = window.RW_WIJZIGINGEN || [];
+    const dag = (iso) => new Date(iso).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const uur = (iso) => new Date(iso).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+    const perDag = [];
+    for (const x of L) { const d = dag(x.t); const laatst = perDag[perDag.length - 1]; if (laatst && laatst.d === d) laatst.l.push(x); else perDag.push({ d, l: [x] }); }
+    openDialoog(`<h2 id="dialoog-titel">Wat is er veranderd?</h2>
+      <div class="wijzigingen">${perDag.length ? perDag.map((g) => `<section><h3>${esc(g.d)}</h3><ul>${g.l.map((x) => `<li><time datetime="${esc(x.t)}">${uur(x.t)}</time><span>${esc(x.s)}</span></li>`).join("")}</ul></section>`).join("") : "<p>Nog geen wijzigingen bekend.</p>"}</div>
+      <div class="dialoogacties"><button type="button" id="wz-sluit" class="donker" autofocus>Sluiten</button></div>`, (k) => { $("#wz-sluit", k).onclick = sluitDialoog; });
   }
 
   // ---------- hoofdinhoud ----------

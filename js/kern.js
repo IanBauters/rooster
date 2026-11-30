@@ -13,7 +13,7 @@
                  richtingen: [ { id, naam, onderdelen: [ { id, label, soort, vakken[], duur, optioneel } ] } ] } ] },
     leerkrachten: [ { id, naam, email, domeinen[], vakken[] (vakken én instrumenten), vestigingen[] } ],
     vakken: [ { naam, domein, soort } ]   (lijst van vakken en instrumenten, bv. uit DKO3; voor suggesties)
-    lessen: [ { id, domein, vak, soort: "groep" | "individueel", leerjaren[], richting, groep, reeks,
+    lessen: [ { id, domein, doelgroep: "jongeren" | "volwassenen", vak, soort: "groep" | "individueel", leerjaren[], richting, groep, reeks,
                 instrument, voor[], loc, dag, van, tot, lkr, bezetting, notitie } ]
   }
   bezetting: "groen" (veel plaats) | "geel" (enkele plaatsen bezet) | "oranje" (bijna volzet) | "rood" (volzet, gesloten)
@@ -93,7 +93,7 @@
   }
 
   function nieuweLes(extra = {}) {
-    return { id: uid(), domein: "muziek", vak: "", soort: "groep", leerjaren: [], richting: "", groep: "", reeks: "",
+    return { id: uid(), domein: "muziek", doelgroep: "jongeren", vak: "", soort: "groep", leerjaren: [], richting: "", groep: "", reeks: "",
       instrument: "", voor: [], loc: "kortrijk", dag: "wo", van: "16:00", tot: "17:00", lkr: "", bezetting: "groen", notitie: "", ...extra };
   }
 
@@ -124,13 +124,24 @@
   // ---------- leerplan opvragen ----------
   const gradenVoor = (J, doelgroep, domein) => J.leerplan.graden.filter((g) => g.doelgroep === doelgroep && g.domein === domein);
 
+  // Doelgroep van een les (oudere lessen zonder veld zijn voor jongeren)
+  const doelgroepVan = (les) => les.doelgroep === "volwassenen" ? "volwassenen" : "jongeren";
+  // Jazz-Pop-Rock herken je aan "(JPR)" achter de naam, bv. "Zang (JPR)"
+  const isJpr = (naam) => /\(\s*jpr\s*\)\s*$/i.test(String(naam || ""));
+
   // Past een les bij een onderdeel?
   function lesPast(les, onderdeel, ctx) {
     if (les.domein !== ctx.domein) return false;
+    if (ctx.doelgroep && doelgroepVan(les) !== ctx.doelgroep) return false;
     if (onderdeel.soort !== les.soort) return false;
     if (onderdeel.vakken && onderdeel.vakken.length && !onderdeel.vakken.includes(les.vak)) return false;
     if (!(les.leerjaren || []).includes(ctx.lj)) return false;
-    if (les.richting && ctx.richting && ctx.richting !== "algemeen" && les.richting !== ctx.richting) return false;
+    // Richting: een naam met "(JPR)" hoort bij Jazz-Pop-Rock, ook als de richting leeg staat
+    const jpr = isJpr(les.soort === "individueel" ? les.instrument : les.vak) || isJpr(les.vak);
+    const richting = les.richting || (jpr ? "jpr" : "");
+    if (richting && ctx.richting && ctx.richting !== "algemeen" && richting !== ctx.richting) return false;
+    // Individuele lessen voor JPR-leerlingen: enkel instrumenten met "(JPR)"
+    if (ctx.richting === "jpr" && les.soort === "individueel" && richting !== "jpr") return false;
     if (ctx.locaties && !ctx.locaties.includes(les.loc)) return false;
     if (les.bezetting === "rood" && !ctx.ookVolzet) return false;
     if (onderdeel.soort === "individueel" && ctx.instrument && les.instrument !== ctx.instrument) return false;
@@ -351,6 +362,6 @@
   // Publieke versie: zonder interne notities
   function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; delete k.leerkrachten; delete k.vakken; k.lessen.forEach((l) => delete l.notitie); return k; }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
-  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
 })(typeof window !== "undefined" ? window : globalThis);

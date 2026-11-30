@@ -521,3 +521,16 @@ body.smal .versie { padding-left: 17.5px; padding-right: 0; }
 .filterrij:has(.filtergroep) { column-gap: 22px; }
 .filterrij:has(.filtergroep) > .filterkop:first-child { margin-right: -10px; }
 .filtergroep { margin-left: 0; }
+
+/* Versie onderaan: klikbaar voor de wijzigingen */
+.versieknop { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 6px; margin: -4px -6px; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.versieknop:hover { color: #fff; background: rgba(255,255,255,.08); }
+.versieknop:hover .label { text-decoration: underline; text-underline-offset: 3px; }
+.versie #herlaad { margin-left: 6px; }
+.wijzigingen { max-height: min(60vh, 520px); overflow: auto; margin: 4px -4px 0; padding: 0 4px; }
+.wijzigingen section + section { margin-top: 14px; }
+.wijzigingen h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--grijs); margin: 0 0 6px; position: sticky; top: 0; background: var(--wit); padding: 2px 0; }
+.wijzigingen h3::first-letter { text-transform: uppercase; }
+.wijzigingen ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wijzigingen li { display: grid; grid-template-columns: 3.2em 1fr; gap: 10px; font-size: .9rem; line-height: 1.4; }
+.wijzigingen time { color: var(--grijs); font-variant-numeric: tabular-nums; }

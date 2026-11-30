@@ -13,7 +13,7 @@
     const sleutel = JSON.stringify(j.lessen) + JSON.stringify(j.leerplan) + JSON.stringify(j.reistijd) + JSON.stringify(j.leerkrachten || []);
     if (cache.sleutel === sleutel) return cache.uit;
     const p = [];
-    const naam = (l) => `${l.vak || "(geen vak)"}${l.instrument ? " " + l.instrument : ""}${l.groep ? " groep " + l.groep : ""} · ${RW.DAGNAAM[l.dag] || "?"} ${l.van}`;
+    const naam = (l) => `${l.vak || "(geen vak)"}${l.instrument ? " " + l.instrument : ""}${l.groep ? " groep " + l.groep : ""}${RW.doelgroepVan(l) === "volwassenen" ? " (volwassenen)" : ""} · ${RW.DAGNAAM[l.dag] || "?"} ${l.van}`;
     // 1. Onvolledige lessen
     for (const l of j.lessen) {
       const v = RW.toMin(l.van), t = RW.toMin(l.tot);
@@ -23,6 +23,9 @@
       if (l.soort === "individueel" && !l.instrument) p.push({ ernst: "fout", groep: "Onvolledig", tekst: `${naam(l)}: individuele les zonder instrument`, lessen: [l.id] });
       if (!j.locaties[l.loc]) p.push({ ernst: "fout", groep: "Onvolledig", tekst: `${naam(l)}: onbekende locatie`, lessen: [l.id] });
       if (!l.lkr) p.push({ ernst: "let", groep: "Onvolledig", tekst: `${naam(l)}: geen leerkracht`, lessen: [l.id] });
+      const jprNaam = RW.isJpr(l.soort === "individueel" ? l.instrument : l.vak) || RW.isJpr(l.vak);
+      if (jprNaam && l.richting && l.richting !== "jpr") p.push({ ernst: "let", groep: "Onvolledig", tekst: `${naam(l)}: de naam eindigt op (JPR), maar de richting staat niet op Jazz-Pop-Rock`, lessen: [l.id] });
+      if (!jprNaam && l.richting === "jpr" && l.soort === "individueel" && l.instrument) p.push({ ernst: "let", groep: "Onvolledig", tekst: `${naam(l)}: richting Jazz-Pop-Rock, maar het instrument eindigt niet op (JPR)`, lessen: [l.id] });
     }
     // 2. Leerkrachten: dubbel geboekt of te weinig reistijd
     const perLkr = {};
@@ -48,7 +51,7 @@
     // 3. Lessen die de publieke site niet zal tonen
     for (const l of j.lessen) {
       if (!l.vak || !(l.leerjaren || []).length) continue;
-      const past = j.leerplan.graden.some((g) => g.domein === l.domein && g.leerjaren.some((x) => l.leerjaren.includes(x)) && g.richtingen.some((r) => r.onderdelen.some((o) => RW.lesPast(l, o, { domein: l.domein, lj: l.leerjaren.find((x) => g.leerjaren.includes(x)), richting: r.id, ookVolzet: true }))));
+      const past = j.leerplan.graden.some((g) => g.domein === l.domein && g.doelgroep === RW.doelgroepVan(l) && g.leerjaren.some((x) => l.leerjaren.includes(x)) && g.richtingen.some((r) => r.onderdelen.some((o) => RW.lesPast(l, o, { domein: l.domein, doelgroep: g.doelgroep, lj: l.leerjaren.find((x) => g.leerjaren.includes(x)), richting: r.id, ookVolzet: true }))));
       if (!past) p.push({ ernst: "let", groep: "Niet zichtbaar", tekst: `${naam(l)}: past bij geen onderdeel van het leerplan (vak of leerjaar), dus leerlingen zien deze les niet`, lessen: [l.id] });
     }
     // 4. Gaten en botsingen in het leerplan (enkel voor domeinen waar al lessen in staan)
@@ -56,7 +59,7 @@
     for (const g of j.leerplan.graden) {
       if (!domeinenMetLessen.has(g.domein)) continue;
       for (const r of g.richtingen) for (const lj of g.leerjaren) {
-        const ctx = { domein: g.domein, lj, richting: r.id };
+        const ctx = { domein: g.domein, doelgroep: g.doelgroep, lj, richting: r.id };
         const verplicht = r.onderdelen.filter((o) => !o.optioneel);
         const leeg = verplicht.filter((o) => !RW.opties(j, o, ctx).length);
         const titel = `${j.domeinen[g.domein].naam} ${lj}${g.richtingen.length > 1 ? " " + r.naam : ""}${g.doelgroep === "volwassenen" ? " (volwassenen)" : ""}`;
@@ -100,7 +103,7 @@
     $$("[data-prob]", el).forEach((b) => (b.onclick = () => {
       const [g, i] = b.dataset.prob.split("|"), x = zicht.filter((y) => y.groep === g)[+i];
       if (x.lessen && x.lessen.length === 1) BH.openPaneel(x.lessen[0], b);
-      else if (x.lessen && x.lessen.length) { const ls = j.lessen.filter((l) => x.lessen.includes(l.id)); B.filters = { ...B.filters, domeinen: [...new Set(ls.map((l) => l.domein))], leerjaren: [], locaties: [], lkr: "", zoek: "", groep: true, individueel: true }; B.weergave = "weekrooster"; BH.render(); BH.openPaneel(x.lessen[0], null); }
+      else if (x.lessen && x.lessen.length) { const ls = j.lessen.filter((l) => x.lessen.includes(l.id)); B.filters = { ...B.filters, domeinen: [...new Set(ls.map((l) => l.domein))], doelgroepen: [], leerjaren: [], locaties: [], lkr: "", zoek: "", groep: true, individueel: true }; B.weergave = "weekrooster"; BH.render(); BH.openPaneel(x.lessen[0], null); }
       else if (x.graad) { const g2 = j.leerplan.graden.find((y) => y.id === x.graad); B.lpDomein = g2.domein; B.lpDoel = g2.doelgroep; B.weergave = "leerplan"; BH.render(); }
     }));
     const vb = $("#ov-voorbeeld"); if (vb) vb.onclick = () => voorbeeld(j);
@@ -116,7 +119,7 @@
     const uit = [];
     for (const g of j.leerplan.graden.filter((x) => x.domein === dom && x.doelgroep === "jongeren").sort((a, b) => a.graad - b.graad))
       for (const r of g.richtingen) for (const lj of g.leerjaren) {
-        const ctx = { domein: dom, lj, richting: r.id };
+        const ctx = { domein: dom, doelgroep: "jongeren", lj, richting: r.id };
         const verplicht = r.onderdelen.filter((o) => !o.optioneel);
         uit.push({ sleutel: `${g.id}|${r.id}|${lj}`, titel: lj, sub: g.richtingen.length > 1 ? r.naam : "", ctx, pak: RW.pakketten(j, ctx, verplicht, 30), heeftGroep: verplicht.some((o) => o.soort === "groep") });
       }

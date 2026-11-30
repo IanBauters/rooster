@@ -276,7 +276,18 @@
   }
 
   // ---------- hoofdinhoud ----------
+  // Staat er een voorbeeld van dit jaar open in een ander tabblad? Dan houden we het bij.
+  let laatsteVoorbeeld = "";
+  function vernieuwVoorbeeld() {
+    try {
+      const oud = localStorage.getItem("roosterwijzer-voorbeeld"); const j = J();
+      if (!oud || !j || !oud.includes('"naam":' + JSON.stringify(j.naam))) return;
+      const nu = JSON.stringify(j); if (nu === laatsteVoorbeeld || nu === oud) return;
+      laatsteVoorbeeld = nu; localStorage.setItem("roosterwijzer-voorbeeld", nu);
+    } catch (e) { /* vol of geblokkeerd */ }
+  }
   function render() {
+    setTimeout(vernieuwVoorbeeld, 0);
     const k = focusSleutel();
     const hoofd = $("#hoofd"), top = hoofd.scrollTop;
     if (B.jaar && !B.store.jaren[B.jaar]) B.jaar = null;

@@ -11,6 +11,8 @@
   let voorbeeld = null;
   const vb = new URLSearchParams(location.search).get("voorbeeld");
   if (vb) { try { const c = JSON.parse(localStorage.getItem("roosterwijzer-voorbeeld") || "null"); if (c && c.naam === vb) { J = c; voorbeeld = vb; } } catch (e) { /* geen voorbeeld */ } }
+  // Het voorbeeld volgt het beheer: na elke wijziging daar laden we opnieuw (je keuzes staan in de link)
+  if (vb) window.addEventListener("storage", (e) => { if (e.key === "roosterwijzer-voorbeeld" && e.newValue && e.newValue.includes('"naam":' + JSON.stringify(vb))) location.reload(); });
 
   let taal = "nl";
   // t(sleutel, Nederlandse tekst): nieuwe teksten hebben nog geen Franse vertaling (Frans staat uit)

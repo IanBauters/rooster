@@ -181,11 +181,12 @@ table.data input[type="checkbox"] { width: 18px; height: 18px; margin: 0 auto; d
 table.data .ikoon { width: 30px; height: 30px; }
 .tabelwrap, .lptabelwrap { border: 1px solid #dfe3e3; border-radius: var(--r-klein); overflow: auto; background: var(--wit); }
 .lessentabel { min-width: 1380px; }
-.lessentabel col.kol-actie { width: 42px; } .lessentabel col.kol-actie2 { width: 76px; }
+.lessentabel col.kol-actie { width: 46px; } .lessentabel col.kol-actie2 { width: 76px; }
 .lessentabel col.kol-kort { width: 110px; } .lessentabel col.kol-tekst { width: 160px; } .lessentabel col.kol-mid { width: 130px; } .lessentabel col.kol-smal { width: 72px; }
 .lessentabel td:first-child, .lessentabel th:first-child { position: sticky; left: 0; background: var(--wit); z-index: 2; }
 .lessentabel thead th:first-child { background: var(--vlak); z-index: 4; }
-.lessentabel tr.metfout td:first-child { box-shadow: inset 4px 0 0 var(--kortrijk-rood); }
+.ikoon.fout { color: #b3050f; }
+.ikoon.fout:hover { background: var(--rood); color: #b3050f; }
 .sorteer { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
 .celbez { display: flex; align-items: center; gap: 2px; }
 .celbez select { flex: 1; }

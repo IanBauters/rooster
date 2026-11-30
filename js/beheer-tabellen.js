@@ -47,7 +47,9 @@
         <colgroup><col class="kol-actie">${KOLOMMEN.map((k) => `<col class="${k.k}">`).join("")}<col class="kol-actie2"></colgroup>
         <thead><tr><th scope="col"><span class="sr">Openen</span></th>${KOLOMMEN.map((k) => `<th scope="col" aria-sort="${s.v === k.v ? (s.r > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sorteer" data-sorteer="${k.v}" data-f="s-${k.v}">${k.t}${s.v === k.v ? (s.r > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}<th scope="col"><span class="sr">Acties</span></th></tr></thead>
         <tbody>${lessen.map((l) => `<tr class="${fouten.has(l.id) ? "metfout" : ""}">
-          <td><button type="button" class="ikoon" data-open="${l.id}" data-f="o-${l.id}" title="Openen in het paneel">${ic("oog")}<span class="sr">Openen: ${esc(l.vak)}</span></button></td>
+          <td class="midden">${fouten.has(l.id)
+            ? `<button type="button" class="ikoon fout" data-open="${l.id}" data-f="o-${l.id}" title="Deze les heeft een probleem. Openen om na te kijken.">${ic("alarm")}<span class="sr">Probleem, openen: ${esc(l.vak || "les zonder vak")}</span></button>`
+            : `<button type="button" class="ikoon" data-open="${l.id}" data-f="o-${l.id}" title="Openen in het paneel">${ic("oog")}<span class="sr">Openen: ${esc(l.vak || "les zonder vak")}</span></button>`}</td>
           ${KOLOMMEN.map((k) => `<td class="veld-${k.v}">${cel(l, k)}</td>`).join("")}
           <td class="rijacties"><button type="button" class="ikoon" data-kopie="${l.id}" data-f="k-${l.id}" title="Dupliceren">${ic("kopie")}<span class="sr">Dupliceren: ${esc(l.vak)}</span></button><button type="button" class="ikoon" data-weg="${l.id}" data-f="w-${l.id}" title="Verwijderen">${ic("vuilbak")}<span class="sr">Verwijderen: ${esc(l.vak)}</span></button></td>
         </tr>`).join("")}</tbody></table></div>` : `<div class="leegstaat">${ic("lijst", "groot")}<div><b>${j.lessen.length ? "Geen lessen met deze filters" : "Nog geen lessen"}</b><p>${j.lessen.length ? "Wis een paar filters." : "Begin met een eerste les. Elke les maak je zelf aan."}</p></div></div>`}`;

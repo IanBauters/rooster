@@ -56,9 +56,9 @@
         return `<span class="chipgroep">${chip("graad", g, `${g}e graad`, alle)}${inG.map((x) => chip("leerjaar", x, x, f.leerjaren.includes(x))).join("")}</span>`;
       }).join("") || '<span class="uitleg">Nog geen leerjaren in het leerplan.</span>'}</div></div>
       <div class="filterrij"><span class="filterkop" id="fk-loc">Locatie</span><div class="chips" role="group" aria-labelledby="fk-loc">${Object.entries(j.locaties).map(([id, l]) => chip("locatie", id, esc(l.naam), f.locaties.includes(id))).join("")}</div></div>
-      <div class="filterrij"><span class="filterkop" id="fk-soort">Soort les</span><div class="chips" role="group" aria-labelledby="fk-soort">${chip("groep", "1", "Groepslessen", f.groep)}${chip("individueel", "1", "Individuele lessen", f.individueel)}</div>
-        <span class="filtergroep"><label class="filterkop" for="f-lkr">Leerkracht</label>
-        <span class="select licht"><select id="f-lkr" data-f="f-lkr"><option value="">Alle leerkrachten</option>${lkrs.map((x) => `<option ${x === f.lkr ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>${ic("pijl", "draai")}</span></span>
+      <div class="filterrij"><span class="filterkop" id="fk-soort">Soort les</span><div class="chips" role="group" aria-labelledby="fk-soort">${chip("groep", "1", "Groepslessen", f.groep)}${chip("individueel", "1", "Individuele lessen", f.individueel)}</div></div>
+      <div class="filterrij"><label class="filterkop" for="f-lkr">Leerkracht</label>
+        <span class="select licht"><select id="f-lkr" data-f="f-lkr"><option value="">Alle leerkrachten</option>${lkrs.map((x) => `<option ${x === f.lkr ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>${ic("pijl", "draai")}</span>
         <span class="filtergroep"><label class="filterkop" for="f-zoek">Zoeken</label><input id="f-zoek" class="zoekveld" type="search" value="${esc(f.zoek)}" placeholder="vak, groep, instrument…" data-f="f-zoek"></span>
         ${n ? `<button type="button" class="tekstknop" id="f-wis" data-f="f-wis">${ic("kruis")} Filters wissen (${n})</button>` : ""}
       </div>

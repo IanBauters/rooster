@@ -1,5 +1,6 @@
 /* Wat er veranderde, nieuwste eerst. Wordt bij elke nieuwe versie bijgewerkt. */
-window.RW_WIJZIGINGEN = [{"t":"2026-11-30T15:20:49+01:00","s":"Voorbeeld van de publieke site volgt het beheer: elke wijziging is meteen te zien; juiste stapverwijzing bij het instrument"},
+window.RW_WIJZIGINGEN = [{"t":"2026-11-30T15:22:33+01:00","s":"Filters: meer ruimte tussen de pillen; leerkracht en zoeken op een eigen rij, netjes in lijn"},
+{"t":"2026-11-30T15:20:49+01:00","s":"Voorbeeld van de publieke site volgt het beheer: elke wijziging is meteen te zien; juiste stapverwijzing bij het instrument"},
 {"t":"2026-11-30T15:19:28+01:00","s":"Leerkrachten voorstellen volgens locatie: wie volgens DKO3 niet op die vestiging werkt, valt weg (en het overzicht meldt het)"},
 {"t":"2026-11-30T15:15:45+01:00","s":"Combinaties ook voor volwassenen (keuze Kinderen & jongeren / Volwassenen boven de matrix)"},
 {"t":"2026-11-30T15:12:56+01:00","s":"Lessen voor kinderen en jongeren of volwassenen (filter, paneel, tabel); (JPR) achter een naam zet de les in Jazz-Pop-Rock; klik op de versie voor de wijzigingen"},

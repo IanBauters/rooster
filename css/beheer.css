@@ -534,3 +534,8 @@ body.smal .versie { padding-left: 17.5px; padding-right: 0; }
 .wijzigingen ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .wijzigingen li { display: grid; grid-template-columns: 3.2em 1fr; gap: 10px; font-size: .9rem; line-height: 1.4; }
 .wijzigingen time { color: var(--grijs); font-variant-numeric: tabular-nums; }
+
+/* Graadgroepen: wat lucht tussen de pillen en tot de rand */
+.filterpaneel .chipgroep { padding: 3px; gap: 6px; border-radius: 20px; }
+.filterpaneel .chipgroep .chip { height: 28px; }
+.filterpaneel .chips { gap: 8px; }

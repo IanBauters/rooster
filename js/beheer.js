@@ -233,7 +233,11 @@
     hoofd.classList.toggle("vol", ["lessen", "leerkrachten"].includes(B.weergave));
     W(inhoud);
     geenSpelling(inhoud);
-    hoofd.scrollTop = top;
+    // Naar een ander onderdeel: bovenaan beginnen (anders blijft de oude scrollpositie hangen,
+    // en op de tabelpagina's, waar de pagina zelf niet scrolt, zie je dan niets meer)
+    const vol = hoofd.classList.contains("vol");
+    hoofd.scrollTop = B.vorigeWeergave !== B.weergave || vol ? 0 : top;
+    B.vorigeWeergave = B.weergave;
     herstelFocus(k);
     if (window.BH.naRender) window.BH.naRender();
   }

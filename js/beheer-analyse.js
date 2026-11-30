@@ -115,13 +115,13 @@
   }
 
   // ---------- combinaties tussen domeinen ----------
-  function rijen(j, dom) {
+  function rijen(j, dom, doel) {
     const uit = [];
-    for (const g of j.leerplan.graden.filter((x) => x.domein === dom && x.doelgroep === "jongeren").sort((a, b) => a.graad - b.graad))
+    for (const g of j.leerplan.graden.filter((x) => x.domein === dom && x.doelgroep === doel).sort((a, b) => a.graad - b.graad))
       for (const r of g.richtingen) for (const lj of g.leerjaren) {
-        const ctx = { domein: dom, doelgroep: "jongeren", lj, richting: r.id };
+        const ctx = { domein: dom, doelgroep: doel, lj, richting: r.id };
         const verplicht = r.onderdelen.filter((o) => !o.optioneel);
-        uit.push({ sleutel: `${g.id}|${r.id}|${lj}`, titel: lj, sub: g.richtingen.length > 1 ? r.naam : "", ctx, pak: RW.pakketten(j, ctx, verplicht, 30), heeftGroep: verplicht.some((o) => o.soort === "groep") });
+        uit.push({ sleutel: `${doel}|${g.id}|${r.id}|${lj}`, titel: lj, sub: g.richtingen.length > 1 ? r.naam : "", ctx, pak: RW.pakketten(j, ctx, verplicht, 30), heeftGroep: verplicht.some((o) => o.soort === "groep") });
       }
     return uit;
   }
@@ -133,9 +133,20 @@
   }
   function combinaties(el) {
     const j = J();
-    const doms = Object.keys(j.domeinen);
-    const a = B.cA || "muziek", b = B.cB && B.cB !== a ? B.cB : doms.find((d) => d !== a);
-    const alleA = rijen(j, a), alleB = rijen(j, b);
+    // Kinderen & jongeren of volwassenen: enkel domeinen met een leerplan voor die groep
+    const doel = B.cDoel || "jongeren";
+    const doms = Object.keys(j.domeinen).filter((d) => j.leerplan.graden.some((g) => g.domein === d && g.doelgroep === doel));
+    const a = doms.includes(B.cA) ? B.cA : (doms.includes("muziek") ? "muziek" : doms[0]), b = B.cB && B.cB !== a && doms.includes(B.cB) ? B.cB : doms.find((d) => d !== a);
+    const doelSeg = `<div class="segment" role="group" aria-label="Voor">${[["jongeren", "Kinderen &amp; jongeren"], ["volwassenen", "Volwassenen"]].map(([k, t]) => `<button type="button" class="${k === doel ? "aan" : ""}" aria-pressed="${k === doel}" data-cdoel="${k}" data-f="c-doel-${k}">${t}</button>`).join("")}</div>`;
+    const voorTekst = doel === "volwassenen" ? " (volwassenen)" : "";
+    if (!a || !b) {
+      el.innerHTML = `<header class="bkop"><div><h2>Combinaties</h2><p>Hoe goed gaan twee domeinen samen?</p></div></header>
+        <div class="balkje"><span class="filterkop">Voor</span>${doelSeg}</div>
+        <div class="leegstaat">${ic("raster", "groot")}<div><b>Niets te combineren${voorTekst}</b><p>Er ${doms.length === 1 ? "is maar één domein" : "zijn geen domeinen"} met een leerplan voor ${doel === "volwassenen" ? "volwassenen" : "kinderen en jongeren"}. Voeg graden toe in Leerplan.</p></div></div>`;
+      $$("[data-cdoel]", el).forEach((x) => (x.onclick = () => { B.cDoel = x.dataset.cdoel; B.cCel = null; BH.render(); }));
+      return;
+    }
+    const alleA = rijen(j, a, doel), alleB = rijen(j, b, doel);
     const ra = B.cAlles ? alleA : alleA.filter((x) => x.pak.length), rb = B.cAlles ? alleB : alleB.filter((x) => x.pak.length);
     const res = {};
     for (const x of ra) for (const y of rb) if (x.pak.length && y.pak.length) res[x.sleutel + "#" + y.sleutel] = combineer(j, x, y);
@@ -146,20 +157,21 @@
       <div class="acties"><button type="button" id="c-print" data-f="c-print">${ic("print")} Afdrukken / PDF</button></div></header>
       <div class="uitlegkaart"><p><b>Zo lees je de tabel.</b> Een rij is een leerjaar in ${esc(j.domeinen[a].naam.toLowerCase())}, een kolom een leerjaar in ${esc(j.domeinen[b].naam.toLowerCase())}. Het getal toont hoeveel lesgroepen van ${esc(j.domeinen[a].naam.toLowerCase())} nog een passende keuze in ${esc(j.domeinen[b].naam.toLowerCase())} hebben. Klik op een vakje voor de details. Individuele lessen (instrument) tellen niet mee: daarvoor spreekt de leerkracht een uur af.</p>
         <p>Volzette groepen tellen niet mee.</p><p class="legende"><i class="c2"></i> de meeste groepen passen <i class="c1"></i> weinig keuze <i class="c0"></i> geen enkele combinatie <i class="cleeg"></i> nog geen lessen</p></div>
-      <div class="balkje"><span class="filterkop">Eerste domein</span>${segment("Eerste domein", a, null)}<span class="filterkop">met</span>${segment("Tweede domein", b, a)}
+      <div class="balkje"><span class="filterkop">Voor</span>${doelSeg}<span class="filterkop">Eerste domein</span>${segment("Eerste domein", a, null)}<span class="filterkop">met</span>${segment("Tweede domein", b, a)}
         <label class="vinkregel"><input type="checkbox" id="c-alles" data-f="c-alles" ${B.cAlles ? "checked" : ""}> Ook leerjaren zonder lessen tonen</label></div>
-      ${ra.length && rb.length ? `<div class="matrixwrap"><table class="matrix combimatrix"><caption class="sr">Combinaties ${esc(j.domeinen[a].naam)} met ${esc(j.domeinen[b].naam)}</caption>
+      ${ra.length && rb.length ? `<div class="matrixwrap"><table class="matrix combimatrix"><caption class="sr">Combinaties ${esc(j.domeinen[a].naam)} met ${esc(j.domeinen[b].naam)}${voorTekst}</caption>
         <thead><tr><th scope="col" class="hoek">${esc(j.domeinen[a].naam)} ↓ · ${esc(j.domeinen[b].naam)} →</th>${rb.map((y) => `<th scope="col"><span>${esc(y.titel)}${y.sub ? `<small>${esc(y.sub)}</small>` : ""}</span></th>`).join("")}</tr></thead>
-        <tbody>${ra.map((x) => `<tr><th scope="row">${esc(j.domeinen[a].naam)} ${esc(x.titel)}${x.sub ? ` <small>${esc(x.sub)}</small>` : ""}<small>${x.pak.length ? x.pak.length + " lesgroepen" : "nog geen lessen"}</small></th>${rb.map((y) => {
+        <tbody>${ra.map((x) => `<tr><th scope="row">${esc(j.domeinen[a].naam)} ${esc(x.titel)}${x.sub ? ` <small>${esc(x.sub)}</small>` : ""}<small>${x.pak.length ? x.pak.length + (x.pak.length === 1 ? " lesgroep" : " lesgroepen") : "nog geen lessen"}</small></th>${rb.map((y) => {
           const k = x.sleutel + "#" + y.sleutel, r = res[k];
           return `<td class="${kl(r, x.pak.length)} ${k === gekozen ? "gekozen" : ""}">${r ? `<button type="button" class="celknop" data-cel="${esc(k)}" data-f="cel-${esc(k)}" >${r.pa}/${x.pak.length}<span class="sr"> groepen passen: ${esc(j.domeinen[a].naam)} ${esc(x.titel)} met ${esc(j.domeinen[b].naam)} ${esc(y.titel)}, ${r.ok} combinaties</span></button>` : `<span aria-label="geen lessen">–</span>`}</td>`;
         }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="leegstaat">${ic("raster", "groot")}<div><b>Nog niets om te vergelijken</b><p>Voeg groepslessen toe in beide domeinen en zorg dat het leerplan ze bevat.</p></div></div>`}
       <div id="celdetail" class="celdetail" aria-live="polite">${gekozen ? detail(j, gekozen, res[gekozen], ra, rb, a, b) : ""}</div>`;
+    $$("[data-cdoel]", el).forEach((x) => (x.onclick = () => { B.cDoel = x.dataset.cdoel; B.cCel = null; BH.render(); }));
     $$("[data-ca]", el).forEach((x) => (x.onclick = () => { B.cA = x.dataset.ca; if (B.cB === B.cA) B.cB = null; B.cCel = null; BH.render(); }));
     $$("[data-cb]", el).forEach((x) => (x.onclick = () => { B.cB = x.dataset.cb; B.cCel = null; BH.render(); }));
     $("#c-alles").onchange = (e) => { B.cAlles = e.target.checked; BH.render(); };
     $$("[data-cel]", el).forEach((x) => (x.onclick = () => { B.cCel = x.dataset.cel; BH.render(); const d = $("#celdetail"); if (d) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }));
-    $("#c-print").onclick = () => BH.afdrukken(`Combinaties ${j.domeinen[a].naam} × ${j.domeinen[b].naam}`, $(".matrixwrap") ? $(".matrixwrap").innerHTML + (gekozen ? $("#celdetail").innerHTML : "") : "<p>Nog niets om te vergelijken.</p>");
+    $("#c-print").onclick = () => BH.afdrukken(`Combinaties ${j.domeinen[a].naam} × ${j.domeinen[b].naam}${voorTekst}`, $(".matrixwrap") ? $(".matrixwrap").innerHTML + (gekozen ? $("#celdetail").innerHTML : "") : "<p>Nog niets om te vergelijken.</p>");
   }
   function pakTekst(j, pak) { return pak.map((op) => `${esc(op.titel)} <span class="zacht">(${op.sessies.map((s) => `${RW.DAGNAAM[s.dag].slice(0, 2)} ${RW.fmt(s.van)}–${RW.fmt(s.tot)}`).join(", ")})</span>`).join(" + "); }
   function waarom(j, p) {
@@ -172,7 +184,7 @@
   function detail(j, k, r, ra, rb, a, b) {
     const [ka, kb] = k.split("#"); const x = ra.find((q) => q.sleutel === ka), y = rb.find((q) => q.sleutel === kb);
     const perA = x.pak.map((pa) => ({ pa, paren: r.paren.filter((q) => q.pa === pa) }));
-    return `<h3>${esc(j.domeinen[a].naam)} ${esc(x.titel)} met ${esc(j.domeinen[b].naam)} ${esc(y.titel)}</h3>
+    return `<h3>${esc(j.domeinen[a].naam)} ${esc(x.titel)} met ${esc(j.domeinen[b].naam)} ${esc(y.titel)}${x.ctx.doelgroep === "volwassenen" ? " (volwassenen)" : ""}</h3>
       <p class="uitleg">${r.ok} van ${r.totaal} combinaties lukken. Per lesgroep van ${esc(j.domeinen[a].naam.toLowerCase())}:</p>
       <ul class="bloklijst">${perA.map(({ pa, paren }) => { const ok = paren.filter((q) => q.p.ok).sort((m, n) => m.p.score - n.p.score); return `<li class="${ok.length ? "ok" : "nok"}">
         <b>${pakTekst(j, pa)}</b>

@@ -1,2 +1,2 @@
 /* Versie van deze site: tijdstip en kenmerk, bijgewerkt bij elke nieuwe versie. */
-window.RW_VERSIE = {"id": "83057857b738", "tijd": "2026-11-30T14:12:56Z", "repo": "IanBauters/rooster"};
+window.RW_VERSIE = {"id": "261b120f9b2b", "tijd": "2026-11-30T14:15:45Z", "repo": "IanBauters/rooster"};

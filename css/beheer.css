@@ -392,3 +392,17 @@ table.lptabel thead th { position: static; }
 .kpi.knop:hover:not(:disabled) { box-shadow: inset 0 0 0 2px currentColor; }
 .kpi.knop.gekozen { box-shadow: inset 0 0 0 3px currentColor; }
 .kpi.knop span { font-weight: 600; }
+
+/* importeren uit DKO3 */
+.dialoog.breed { width: min(980px, 100%); }
+.stappenlijst { margin: 0; padding-left: 1.3rem; display: grid; gap: 4px; font-size: .92rem; }
+.privacy { display: flex; gap: 10px; align-items: flex-start; background: var(--vlak); border-radius: var(--r-klein); padding: 10px 12px; font-size: .86rem; color: var(--grijs); }
+.privacy .ic { flex: none; margin-top: 2px; color: var(--inkt); }
+.bestandknop { position: relative; display: inline-flex !important; align-items: center; gap: 8px; align-self: start; justify-self: start; border: 1px solid #868e90; border-radius: 999px; padding: 9px 16px; font-size: .9rem !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--inkt) !important; font-weight: 600; cursor: pointer; }
+.bestandknop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bestandknop:focus-within { outline: 3px solid #0065b0; outline-offset: 2px; }
+.dko3tel { font-size: .9rem; }
+.dko3wrap { max-height: 42vh; }
+.dko3tabel th:first-child { width: 44px; } .dko3tabel th:nth-child(2) { width: 18%; } .dko3tabel th:nth-child(4) { width: 12%; } .dko3tabel th:nth-child(5) { width: 22%; }
+.dko3tabel td { height: auto; min-height: 36px; padding: 6px 0; }
+.dko3tabel tr.grijs td { color: #6b7375; }

@@ -205,7 +205,7 @@
     const onbekend = [...new Set(j.lessen.map((l) => l.lkr).filter((n) => n && !j.leerkrachten.some((t) => t.naam === n)))];
     const sugg = [...new Set([...j.leerplan.graden.flatMap((g) => g.richtingen.flatMap((r) => r.onderdelen.flatMap((o) => o.vakken))), ...j.lessen.map((l) => l.instrument), ...j.lessen.map((l) => l.vak)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     el.innerHTML = `<header class="bkop"><div><h2>Leerkrachten</h2><p>Wie lesgeeft en wat. Bij een les stelt het bewerkpaneel dan eerst de leerkrachten voor die dat vak of instrument geven.</p></div>
-      <div class="acties"><button type="button" id="lk-nieuw" class="donker" data-f="lk-nieuw">${ic("plus")} Leerkracht toevoegen</button>${onbekend.length ? `<button type="button" id="lk-uitlessen" data-f="lk-uitlessen">${ic("download")} ${onbekend.length} uit de lessen overnemen</button>` : ""}<button type="button" id="lk-print" data-f="lk-print">${ic("print")} Afdrukken / PDF</button></div></header>
+      <div class="acties"><button type="button" id="lk-dko3" class="donker" data-f="lk-dko3">${ic("upload")} Importeren uit DKO3</button><button type="button" id="lk-nieuw" data-f="lk-nieuw">${ic("plus")} Leerkracht toevoegen</button>${onbekend.length ? `<button type="button" id="lk-uitlessen" data-f="lk-uitlessen">${ic("download")} ${onbekend.length} uit de lessen overnemen</button>` : ""}<button type="button" id="lk-print" data-f="lk-print">${ic("print")} Afdrukken / PDF</button></div></header>
       ${lijst.length ? `<div class="tabelwrap"><table class="data lktabel"><caption class="sr">Leerkrachten</caption>
         <colgroup><col class="kol-naam"><col class="kol-dom"><col class="kol-vak"><col class="kol-mail"><col class="kol-info"><col class="kol-act"></colgroup>
         <thead><tr><th scope="col">Naam</th><th scope="col">Domeinen</th><th scope="col">Geeft les in (met komma's)</th><th scope="col">E-mail (enkel intern)</th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
@@ -214,11 +214,12 @@
           <td class="tekst"><span class="minichips">${Object.entries(j.domeinen).map(([d, x]) => `<button type="button" class="chip klein ${(t.domeinen || []).includes(d) ? "aan" : ""}" aria-pressed="${(t.domeinen || []).includes(d)}" data-lkdom="${t.id}|${d}" data-f="lkd-${t.id}-${d}">${esc(x.naam)}</button>`).join("")}</span></td>
           <td><input data-lk="${t.id}" data-v="vakken" data-f="lk-${t.id}-vakken" value="${esc((t.vakken || []).join(", "))}" placeholder="bv. Cello, MCV" aria-label="Vakken en instrumenten van ${esc(t.naam)}" list="lk-vakken"></td>
           <td><input data-lk="${t.id}" data-v="email" data-f="lk-${t.id}-email" value="${esc(t.email || "")}" type="email" aria-label="E-mail van ${esc(t.naam)}"></td>
-          <td class="tekst"><span>${ls.length ? `${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))}<small class="zacht"> · ${esc(locs.join(", "))}</small>` : '<span class="zacht">geen</span>'}</span></td>
+          <td class="tekst"><span>${ls.length ? `${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))}<small class="zacht"> · ${esc(locs.join(", "))}</small>` : `<span class="zacht">geen${(t.vestigingen || []).length ? ` · ${esc(t.vestigingen.join(", "))}` : ""}</span>`}</span></td>
           <td class="midden rijacties"><button type="button" class="ikoon" data-lkweek="${esc(t.naam)}" data-f="lkw-${t.id}" title="Weekrooster van ${esc(t.naam)}">${ic("kalender")}<span class="sr">Weekrooster van ${esc(t.naam)}</span></button><button type="button" class="ikoon" data-lkweg="${t.id}" data-f="lkx-${t.id}" title="Verwijderen">${ic("vuilbak")}<span class="sr">${esc(t.naam)} verwijderen</span></button></td>
         </tr>`; }).join("")}</tbody></table></div>
         <p class="uitleg">De e-mailadressen komen niet op de publieke site. Lessen en uren tellen het hele blok, ook bij individuele lessen.</p>`
       : `<div class="leegstaat">${ic("persoon", "groot")}<div><b>Nog geen leerkrachten</b><p>Voeg leerkrachten toe${onbekend.length ? `, of neem de ${onbekend.length} namen over die al in de lessen staan` : ""}.</p></div></div>`}`;
+    $("#lk-dko3").onclick = () => dko3Dialoog();
     $("#lk-nieuw").onclick = () => { const t = { id: RW.uid(), naam: "Nieuwe leerkracht", email: "", domeinen: [], vakken: [] }; wijzig("leerkracht toegevoegd", (jj) => { (jj.leerkrachten = jj.leerkrachten || []).push(t); }); const v = document.querySelector(`[data-f="lk-${t.id}-naam"]`); if (v) { v.focus(); v.select(); } };
     const ul = $("#lk-uitlessen");
     if (ul) ul.onclick = () => wijzig(`${onbekend.length} leerkrachten overgenomen`, (jj) => {
@@ -255,6 +256,73 @@
     // suggesties voor "geeft les in" (datalist wordt niet getoond in Safari, maar typen werkt altijd)
     if (!$("#lk-vakken")) { const dl = document.createElement("datalist"); dl.id = "lk-vakken"; document.body.appendChild(dl); }
     $("#lk-vakken").innerHTML = sugg.map((v) => `<option value="${esc(v)}">`).join("");
+  }
+
+  // ---------- importeren uit DKO3 ----------
+  function dko3Dialoog() {
+    BH.openDialoog(`<h2 id="dialoog-titel">Leerkrachten importeren uit DKO3</h2>
+      <ol class="stappenlijst">
+        <li>Open in DKO3 <b>Personeel › Alle personeelsleden</b>.</li>
+        <li>Vink alles uit behalve <b>Leerkrachten</b>.</li>
+        <li>Klik rechts bovenaan op het <b>exporteer-icoon</b> (pijl naar beneden).</li>
+        <li>Kies bij Exporteren naar <b>Microsoft Excel 2007 (xlsx)</b> en vink <b>(alle kolommen)</b> aan.</li>
+        <li>Klik <b>Exporteren</b> en kies hieronder het bestand dat je kreeg (bv. <i>personeelsleden.xlsx</i>).</li>
+      </ol>
+      <p class="privacy">${ic("slot")} <span>Het bestand wordt enkel in deze browser gelezen. We nemen alleen <b>naam, e-mailadres, vakken en vestigingsplaatsen</b> over. Rijksregisternummer, adres, telefoon, rekeningnummer en de andere kolommen worden genegeerd en nergens bewaard. Gooi het bestand daarna weg.</span></p>
+      <label class="bestandknop"><input type="file" id="dko3-bestand" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"> ${ic("upload")} Bestand kiezen…</label>
+      <p id="dko3-fout" class="veldfout" role="alert"></p>
+      <div id="dko3-voorbeeld"></div>
+      <div class="dialoogacties"><button type="button" id="dko3-stop">Annuleren</button><button type="button" id="dko3-ok" class="donker" disabled>Importeren</button></div>`, (k) => {
+      k.closest(".dialoog").classList.add("breed");
+      let lijst = [];
+      $("#dko3-stop", k).onclick = BH.sluitDialoog;
+      const toon = () => {
+        const tel = (a) => lijst.filter((x) => x.actie === a && x.kies).length;
+        const n = tel("nieuw") + tel("bijwerken");
+        $("#dko3-ok", k).disabled = !n;
+        $("#dko3-ok", k).textContent = n ? `${n} importeren` : "Importeren";
+        $("#dko3-voorbeeld", k).innerHTML = `<p class="dko3tel"><b>${lijst.filter((x) => x.actie === "nieuw").length}</b> nieuw · <b>${lijst.filter((x) => x.actie === "bijwerken").length}</b> aan te vullen · ${lijst.filter((x) => x.actie === "ongewijzigd").length} al aanwezig · ${lijst.filter((x) => x.actie === "overslaan").length} overgeslagen</p>
+          <div class="tabelwrap dko3wrap"><table class="data dko3tabel"><caption class="sr">Voorbeeld van de import</caption>
+          <thead><tr><th scope="col"><span class="sr">Importeren</span></th><th scope="col">Naam</th><th scope="col">Vakken</th><th scope="col">Domeinen</th><th scope="col">E-mail</th><th scope="col">Wat gebeurt er</th></tr></thead>
+          <tbody>${lijst.map((x, i) => `<tr class="${x.actie === "overslaan" || x.actie === "ongewijzigd" ? "grijs" : ""}">
+            <td class="midden">${x.actie === "nieuw" || x.actie === "bijwerken" ? `<input type="checkbox" data-dk="${i}" ${x.kies ? "checked" : ""} aria-label="${esc(x.naam)} importeren">` : ""}</td>
+            <td class="tekst"><span>${esc(x.naam)}</span></td>
+            <td class="tekst"><span>${esc(x.vakken.join(", ")) || '<span class="zacht">–</span>'}</span></td>
+            <td class="tekst"><span>${esc(x.domeinen.map((d) => J().domeinen[d]?.naam || d).join(", "))}</span></td>
+            <td class="tekst"><span>${esc(x.email)}</span></td>
+            <td class="tekst"><span>${x.actie === "nieuw" ? "Nieuw" : x.actie === "bijwerken" ? `Aanvullen${x.extraVakken && x.extraVakken.length ? ": " + esc(x.extraVakken.join(", ")) : ""}` : x.actie === "ongewijzigd" ? "Al aanwezig" : "Overgeslagen: " + esc(x.overslaan)}</span></td>
+          </tr>`).join("")}</tbody></table></div>
+          <p class="uitleg">Vakken zonder stijl ("Cello (klassiek)" wordt "Cello"), zodat ze overeenkomen met de instrumenten in de lessen. Het domein is een gok op basis van de vakken: kijk het na.</p>`;
+        $$("[data-dk]", k).forEach((c) => (c.onchange = () => { lijst[+c.dataset.dk].kies = c.checked; toon(); }));
+      };
+      $("#dko3-bestand", k).onchange = async (e) => {
+        const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+        $("#dko3-fout", k).textContent = "";
+        try {
+          const rijen = await window.DKO3.leesBestand(f);
+          lijst = window.DKO3.vergelijk(J().leerkrachten || [], window.DKO3.naarLeerkrachten(rijen)).map((x) => ({ ...x, kies: x.actie === "nieuw" || x.actie === "bijwerken" }));
+          lijst.sort((a, b) => ["nieuw", "bijwerken", "ongewijzigd", "overslaan"].indexOf(a.actie) - ["nieuw", "bijwerken", "ongewijzigd", "overslaan"].indexOf(b.actie) || a.naam.localeCompare(b.naam));
+          toon();
+        } catch (err) { lijst = []; $("#dko3-voorbeeld", k).innerHTML = ""; $("#dko3-ok", k).disabled = true; $("#dko3-fout", k).textContent = "Dit bestand kon niet gelezen worden. " + err.message; }
+      };
+      $("#dko3-ok", k).onclick = () => {
+        const kies = lijst.filter((x) => x.kies && (x.actie === "nieuw" || x.actie === "bijwerken"));
+        wijzig(`${kies.length} leerkrachten uit DKO3`, (jj) => {
+          jj.leerkrachten = jj.leerkrachten || [];
+          for (const x of kies) {
+            const b = x.bestaand && jj.leerkrachten.find((t) => t.id === x.bestaand.id);
+            if (b) {
+              b.vakken = [...new Set([...(b.vakken || []), ...x.vakken])];
+              b.domeinen = [...new Set([...(b.domeinen || []), ...x.domeinen])];
+              b.vestigingen = [...new Set([...(b.vestigingen || []), ...x.vestigingen])];
+              if (!b.email) b.email = x.email;
+            } else jj.leerkrachten.push({ id: RW.uid(), naam: x.naam, email: x.email, domeinen: x.domeinen, vakken: x.vakken, vestigingen: x.vestigingen });
+          }
+        });
+        BH.sluitDialoog();
+        toast(`${kies.length} leerkrachten geïmporteerd. Ongedaan maken kan.`);
+      };
+    });
   }
 
   Object.assign(BH.weergaven, { lessen: lessenTabel, leerplan, locaties, leerkrachten });

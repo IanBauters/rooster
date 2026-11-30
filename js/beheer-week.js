@@ -323,7 +323,7 @@
         ${l.soort === "individueel" ? `<p class="uitleg">Voor een individuele les is dit de periode waarin de leerkracht lesgeeft. Leerlingen zien het hele blok; het precieze uur spreek je later af.</p>` : ""}
         <div class="veldrij">
           <div><label for="p-loc">Locatie</label>${sel("loc", Object.entries(j.locaties).map(([k, x]) => [k, x.naam]), l.loc)}</div>
-          <div>${tekst("lkr", "Leerkracht", l.lkr)}${lkrs.length ? `<div class="suggesties">${passend.length ? `<span>Geeft ${esc(l.soort === "individueel" ? l.instrument : l.vak)}:</span>` : ""}${lkrs.filter((x) => x !== l.lkr).slice(0, 8).map((v) => `<button type="button" class="chip klein ${passend.includes(v) ? "sterk" : ""}" data-lkr="${esc(v)}" data-f="p-lk-${esc(v)}">${esc(v)}</button>`).join("")}</div>` : ""}</div>
+          <div>${tekst("lkr", "Leerkracht", l.lkr)}${lkrs.length ? `<div class="suggesties" data-filter-voor="p-lkr">${passend.length ? `<span class="meer-tip-vast">Geeft ${esc(l.soort === "individueel" ? l.instrument : l.vak)}:</span>` : ""}${lkrs.filter((x) => x !== l.lkr).map((v, i) => `<button type="button" class="chip klein ${passend.includes(v) ? "sterk" : ""}" data-lkr="${esc(v)}" data-f="p-lk-${esc(v)}" ${i >= 8 ? "hidden" : ""}>${esc(v)}</button>`).join("")}${lkrs.length > 8 ? `<span class="zacht meer-tip">typ om te zoeken in ${lkrs.length} leerkrachten</span>` : ""}</div>` : ""}</div>
         </div>
         <fieldset class="bezettingkeuze"><legend>Hoe vol is deze les?</legend>
           ${Object.entries(RW.BEZETTING).map(([k, z]) => `<label class="bkeuze ${l.bezetting === k ? "aan" : ""}"><input type="radio" name="p-bez" value="${k}" ${l.bezetting === k ? "checked" : ""} data-f="p-bez-${k}">${bezettingHtml(k)}</label>`).join("")}
@@ -339,7 +339,22 @@
           <span class="zacht">Ongedaan maken kan altijd</span>
         </div>
       </form>`;
+    const vulVakIn = (naam) => {
+      const t = (j.leerkrachten || []).find((x) => x.naam === naam);
+      if (!t) return null;
+      const wat = l.soort === "individueel" ? "instrument" : "vak";
+      if (l[wat]) return null;
+      const kat = j.vakken || [];
+      const mogelijk = (t.vakken || []).filter((v) => { const k = kat.find((y) => y.naam.toLowerCase() === v.toLowerCase()); return !k || (k.domein === l.domein && (k.soort === "groep") === (l.soort === "groep")); });
+      return mogelijk.length === 1 ? { wat, waarde: mogelijk[0] } : null;
+    };
     const zet = (veld, waarde, label) => {
+      const extra = veld === "lkr" ? vulVakIn(waarde) : null;
+      if (extra) {
+        wijzig(`leerkracht ${waarde}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x.lkr = waarde; x[extra.wat] = extra.waarde; if (extra.wat === "instrument" && !x.vak) x.vak = extra.waarde; });
+        toast(`${extra.wat === "vak" ? "Vak" : "Instrument"} ingevuld: ${extra.waarde} (enige dat ${waarde} geeft).`);
+        return;
+      }
       wijzig(label || `${veld} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[veld] = waarde; if (veld === "domein") B.laatsteDomein = waarde; if (veld === "loc") B.laatsteLoc = waarde; });
     };
     $("#p-sluit").onclick = () => BH.sluitPaneel();
@@ -351,12 +366,32 @@
       zet(v.dataset.veld, w);
     }));
     $$("[data-soort]", p).forEach((b) => (b.onclick = () => zet("soort", b.dataset.soort, "soort les")));
+    // Aanvullen terwijl je typt: de rest van de eerste naam die begint met wat je typt, geselecteerd.
+    // Tab of Enter neemt de naam over; verder typen of Backspace overschrijft.
+    const aanvullen = (veld, kandidaten) => {
+      if (!veld) return;
+      let wis = false;
+      veld.addEventListener("keydown", (e) => { wis = e.key === "Backspace" || e.key === "Delete"; if (e.key === "Enter") { e.preventDefault(); veld.setSelectionRange(veld.value.length, veld.value.length); veld.dispatchEvent(new Event("change")); } });
+      veld.addEventListener("input", () => {
+        if (wis || veld.selectionStart !== veld.value.length) return;
+        const q = veld.value; if (q.length < 2) return;
+        const hit = kandidaten.find((k) => k.toLowerCase().startsWith(q.toLowerCase())) || kandidaten.find((k) => k.toLowerCase().split(/\s+/).some((w) => w.startsWith(q.toLowerCase())));
+        if (!hit || hit.toLowerCase() === q.toLowerCase()) return;
+        if (hit.toLowerCase().startsWith(q.toLowerCase())) { veld.value = q + hit.slice(q.length); veld.setSelectionRange(q.length, hit.length); }
+      });
+    };
+    aanvullen($("#p-vak", p), sugg);
+    aanvullen($("#p-instrument", p), instr);
+    aanvullen($("#p-lkr", p), lkrs);
     // Suggesties filteren terwijl je typt (hoogstens 12 tegelijk)
     $$("[data-filter-voor]", p).forEach((box) => {
       const veld = $("#" + box.dataset.filterVoor, p); if (!veld) return;
       veld.addEventListener("input", () => {
         const q = veld.value.trim().toLowerCase(); let n = 0;
-        $$(".chip", box).forEach((c) => { const ok = !q || c.textContent.toLowerCase().includes(q); c.hidden = !ok || n >= 12; if (ok) n++; });
+        const max = box.dataset.filterVoor === "p-lkr" ? 8 : 12;
+        // bij aanvullen staat de rest van de naam geselecteerd: filter op wat echt getypt is
+        const getypt = veld.selectionStart < veld.value.length ? veld.value.slice(0, veld.selectionStart).toLowerCase() : q;
+        $$(".chip", box).forEach((c) => { const t = c.textContent.toLowerCase(); const ok = !getypt || t.includes(getypt) || t.split(/\s+/).some((w) => w.startsWith(getypt)); c.hidden = !ok || n >= max; if (ok) n++; });
         const tip = $(".meer-tip", box); if (tip) tip.hidden = !!q;
       });
     });

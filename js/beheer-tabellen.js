@@ -147,5 +147,69 @@
     })));
   }
 
-  Object.assign(BH.weergaven, { lessen: lessenTabel, leerplan, locaties });
+
+  // ---------- leerkrachten ----------
+  function leerkrachten(el) {
+    const j = J();
+    if (!j.leerkrachten) j.leerkrachten = [];
+    const lijst = [...j.leerkrachten].sort((a, b) => a.naam.localeCompare(b.naam));
+    const lessenVan = (n) => j.lessen.filter((l) => l.lkr && l.lkr === n);
+    const uren = (ls) => ls.reduce((s, l) => s + Math.max(0, (RW.toMin(l.tot) - RW.toMin(l.van)) || 0), 0);
+    const fmtUren = (m) => (m / 60).toLocaleString("nl-BE", { maximumFractionDigits: 2 }) + " u";
+    const onbekend = [...new Set(j.lessen.map((l) => l.lkr).filter((n) => n && !j.leerkrachten.some((t) => t.naam === n)))];
+    const sugg = [...new Set([...j.leerplan.graden.flatMap((g) => g.richtingen.flatMap((r) => r.onderdelen.flatMap((o) => o.vakken))), ...j.lessen.map((l) => l.instrument), ...j.lessen.map((l) => l.vak)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    el.innerHTML = `<header class="bkop"><div><h2>Leerkrachten</h2><p>Wie lesgeeft en wat. Bij een les stelt het bewerkpaneel dan eerst de leerkrachten voor die dat vak of instrument geven.</p></div>
+      <div class="acties"><button type="button" id="lk-nieuw" class="donker" data-f="lk-nieuw">${ic("plus")} Leerkracht toevoegen</button>${onbekend.length ? `<button type="button" id="lk-uitlessen" data-f="lk-uitlessen">${ic("download")} ${onbekend.length} uit de lessen overnemen</button>` : ""}<button type="button" id="lk-print" data-f="lk-print">${ic("print")} Afdrukken / PDF</button></div></header>
+      ${lijst.length ? `<div class="tabelwrap"><table class="data lktabel"><caption class="sr">Leerkrachten</caption>
+        <colgroup><col class="kol-naam"><col class="kol-dom"><col class="kol-vak"><col class="kol-mail"><col class="kol-info"><col class="kol-act"></colgroup>
+        <thead><tr><th scope="col">Naam</th><th scope="col">Domeinen</th><th scope="col">Geeft les in (met komma's)</th><th scope="col">E-mail (enkel intern)</th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
+        <tbody>${lijst.map((t) => { const ls = lessenVan(t.naam); const locs = [...new Set(ls.map((l) => RW.locNaam(j, l.loc)))]; return `<tr>
+          <td><input data-lk="${t.id}" data-v="naam" data-f="lk-${t.id}-naam" value="${esc(t.naam)}" aria-label="Naam"></td>
+          <td class="tekst"><span class="minichips">${Object.entries(j.domeinen).map(([d, x]) => `<button type="button" class="chip klein ${(t.domeinen || []).includes(d) ? "aan" : ""}" aria-pressed="${(t.domeinen || []).includes(d)}" data-lkdom="${t.id}|${d}" data-f="lkd-${t.id}-${d}">${esc(x.naam)}</button>`).join("")}</span></td>
+          <td><input data-lk="${t.id}" data-v="vakken" data-f="lk-${t.id}-vakken" value="${esc((t.vakken || []).join(", "))}" placeholder="bv. Cello, MCV" aria-label="Vakken en instrumenten van ${esc(t.naam)}" list="lk-vakken"></td>
+          <td><input data-lk="${t.id}" data-v="email" data-f="lk-${t.id}-email" value="${esc(t.email || "")}" type="email" aria-label="E-mail van ${esc(t.naam)}"></td>
+          <td class="tekst"><span>${ls.length ? `${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))}<small class="zacht"> · ${esc(locs.join(", "))}</small>` : '<span class="zacht">geen</span>'}</span></td>
+          <td class="midden rijacties"><button type="button" class="ikoon" data-lkweek="${esc(t.naam)}" data-f="lkw-${t.id}" title="Weekrooster van ${esc(t.naam)}">${ic("kalender")}<span class="sr">Weekrooster van ${esc(t.naam)}</span></button><button type="button" class="ikoon" data-lkweg="${t.id}" data-f="lkx-${t.id}" title="Verwijderen">${ic("vuilbak")}<span class="sr">${esc(t.naam)} verwijderen</span></button></td>
+        </tr>`; }).join("")}</tbody></table></div>
+        <p class="uitleg">De e-mailadressen komen niet op de publieke site. Lessen en uren tellen het hele blok, ook bij individuele lessen.</p>`
+      : `<div class="leegstaat">${ic("persoon", "groot")}<div><b>Nog geen leerkrachten</b><p>Voeg leerkrachten toe${onbekend.length ? `, of neem de ${onbekend.length} namen over die al in de lessen staan` : ""}.</p></div></div>`}`;
+    $("#lk-nieuw").onclick = () => { const t = { id: RW.uid(), naam: "Nieuwe leerkracht", email: "", domeinen: [], vakken: [] }; wijzig("leerkracht toegevoegd", (jj) => { (jj.leerkrachten = jj.leerkrachten || []).push(t); }); const v = document.querySelector(`[data-f="lk-${t.id}-naam"]`); if (v) { v.focus(); v.select(); } };
+    const ul = $("#lk-uitlessen");
+    if (ul) ul.onclick = () => wijzig(`${onbekend.length} leerkrachten overgenomen`, (jj) => {
+      jj.leerkrachten = jj.leerkrachten || [];
+      for (const n of onbekend) {
+        const ls = jj.lessen.filter((l) => l.lkr === n);
+        jj.leerkrachten.push({ id: RW.uid(), naam: n, email: "", domeinen: [...new Set(ls.map((l) => l.domein))], vakken: [...new Set(ls.map((l) => l.soort === "individueel" ? l.instrument : l.vak).filter(Boolean))] });
+      }
+    });
+    $("#lk-print").onclick = () => BH.afdrukken("Leerkrachten", `<table><thead><tr><th>Naam</th><th>Domeinen</th><th>Geeft les in</th><th>Lessen</th></tr></thead><tbody>${lijst.map((t) => { const ls = lessenVan(t.naam); return `<tr><td><b>${esc(t.naam)}</b></td><td>${esc((t.domeinen || []).map((d) => j.domeinen[d]?.naam).join(", "))}</td><td>${esc((t.vakken || []).join(", "))}</td><td>${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))}</td></tr>`; }).join("")}</tbody></table>`);
+    $$("[data-lk]", el).forEach((v) => (v.onchange = () => {
+      const id = v.dataset.lk, veld = v.dataset.v, oud = j.leerkrachten.find((x) => x.id === id);
+      let w = v.value.trim();
+      if (veld === "vakken") w = w.split(",").map((x) => x.trim()).filter(Boolean);
+      if (veld === "naam") {
+        if (!w) { v.value = oud.naam; return; }
+        if (j.leerkrachten.some((x) => x.id !== id && x.naam === w)) { toast("Er is al een leerkracht met die naam."); v.value = oud.naam; return; }
+        const n = j.lessen.filter((l) => l.lkr === oud.naam).length;
+        // Hernoemen past ook de lessen aan, zodat de koppeling blijft
+        return wijzig(`naam ${oud.naam} → ${w}`, (jj) => { jj.leerkrachten.find((x) => x.id === id).naam = w; jj.lessen.forEach((l) => { if (l.lkr === oud.naam) l.lkr = w; }); }), n && toast(`Ook aangepast in ${n} ${n === 1 ? "les" : "lessen"}.`);
+      }
+      wijzig(`${veld} van ${oud.naam}`, (jj) => { jj.leerkrachten.find((x) => x.id === id)[veld] = w; });
+    }));
+    $$("[data-lkdom]", el).forEach((b) => (b.onclick = () => {
+      const [id, d] = b.dataset.lkdom.split("|");
+      wijzig("domeinen leerkracht", (jj) => { const t = jj.leerkrachten.find((x) => x.id === id); const s = new Set(t.domeinen || []); s.has(d) ? s.delete(d) : s.add(d); t.domeinen = [...s]; });
+    }));
+    $$("[data-lkweek]", el).forEach((b) => (b.onclick = () => { Object.assign(B.filters, { domeinen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: b.dataset.lkweek, zoek: "" }); B.weergave = "weekrooster"; BH.render(); }));
+    $$("[data-lkweg]", el).forEach((b) => (b.onclick = () => {
+      const t = j.leerkrachten.find((x) => x.id === b.dataset.lkweg), n = lessenVan(t.naam).length;
+      wijzig(`${t.naam} verwijderd`, (jj) => { jj.leerkrachten = jj.leerkrachten.filter((x) => x.id !== t.id); });
+      toast(n ? `${t.naam} verwijderd uit de lijst. De ${n} lessen houden de naam; ongedaan maken kan.` : `${t.naam} verwijderd.`);
+    }));
+    // suggesties voor "geeft les in" (datalist wordt niet getoond in Safari, maar typen werkt altijd)
+    if (!$("#lk-vakken")) { const dl = document.createElement("datalist"); dl.id = "lk-vakken"; document.body.appendChild(dl); }
+    $("#lk-vakken").innerHTML = sugg.map((v) => `<option value="${esc(v)}">`).join("");
+  }
+
+  Object.assign(BH.weergaven, { lessen: lessenTabel, leerplan, locaties, leerkrachten });
 })();

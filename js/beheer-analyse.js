@@ -10,7 +10,7 @@
   // ---------- analyse ----------
   let cache = { sleutel: null, uit: null };
   function analyse(j) {
-    const sleutel = JSON.stringify(j.lessen) + JSON.stringify(j.leerplan) + JSON.stringify(j.reistijd);
+    const sleutel = JSON.stringify(j.lessen) + JSON.stringify(j.leerplan) + JSON.stringify(j.reistijd) + JSON.stringify(j.leerkrachten || []);
     if (cache.sleutel === sleutel) return cache.uit;
     const p = [];
     const naam = (l) => `${l.vak || "(geen vak)"}${l.instrument ? " " + l.instrument : ""}${l.groep ? " groep " + l.groep : ""} · ${RW.DAGNAAM[l.dag] || "?"} ${l.van}`;
@@ -35,6 +35,15 @@
         if (vc < ta) { if (!(a.reeks && a.reeks === c.reeks)) p.push({ ernst: "fout", groep: "Leerkrachten", tekst: `${a.lkr} staat tegelijk in ${naam(a)} en ${naam(c)}`, lessen: [a.id, c.id] }); }
         else if (k === i + 1 && a.loc !== c.loc && vc - ta < RW.reis(j, a.loc, c.loc)) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${a.lkr}: maar ${vc - ta} min tussen ${RW.locNaam(j, a.loc)} en ${RW.locNaam(j, c.loc)} (reistijd ±${RW.reis(j, a.loc, c.loc)} min)`, lessen: [a.id, c.id] });
       }
+    }
+    // 2b. Leerkrachten die niet in de lijst staan of iets geven dat niet bij hen staat
+    const lijstLkr = j.leerkrachten || [];
+    if (lijstLkr.length) for (const l of j.lessen) {
+      if (!l.lkr) continue;
+      const t = lijstLkr.find((x) => x.naam === l.lkr);
+      const wat = l.soort === "individueel" ? l.instrument : l.vak;
+      if (!t) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${naam(l)}: ${l.lkr} staat niet in de lijst met leerkrachten`, lessen: [l.id] });
+      else if (wat && (t.vakken || []).length && !t.vakken.some((v) => v.toLowerCase() === wat.toLowerCase())) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${naam(l)}: bij ${l.lkr} staat ${wat} niet bij de vakken`, lessen: [l.id] });
     }
     // 3. Lessen die de publieke site niet zal tonen
     for (const l of j.lessen) {
@@ -210,7 +219,7 @@
       <form id="nj-form" novalidate>
         <label for="nj-naam">Schooljaar</label><input id="nj-naam" value="${voorstel}" placeholder="2027-2028" autofocus aria-describedby="nj-fout">
         <fieldset><legend>Beginnen met</legend>
-          <label class="keuze"><input type="radio" name="nj-basis" value="leeg" checked> <span><b>Leeg rooster</b><small>${namen.length ? "Leerplan en locaties van " + esc(namen[0]) + " overnemen, zonder lessen" : "Standaard leerplan en locaties, zonder lessen"}</small></span></label>
+          <label class="keuze"><input type="radio" name="nj-basis" value="leeg" checked> <span><b>Leeg rooster</b><small>${namen.length ? "Leerplan, locaties en leerkrachten van " + esc(namen[0]) + " overnemen, zonder lessen" : "Standaard leerplan en locaties, zonder lessen"}</small></span></label>
           ${namen.map((n) => `<label class="keuze"><input type="radio" name="nj-basis" value="kopie:${n}"> <span><b>Kopie van ${esc(n)}</b><small>Alle lessen overnemen en aanpassen</small></span></label>`).join("")}
         </fieldset>
         <p id="nj-fout" class="veldfout" role="alert"></p>
@@ -225,7 +234,7 @@
         if (B.store.jaren[naam]) { fout.textContent = "Dit schooljaar bestaat al."; return; }
         let j;
         if (basis.startsWith("kopie:")) { j = JSON.parse(JSON.stringify(B.store.jaren[basis.slice(6)])); j.lessen.forEach((l) => (l.id = RW.uid())); }
-        else { j = RW.nieuwJaar(naam); if (namen.length) { const v = B.store.jaren[namen[0]]; Object.assign(j, JSON.parse(JSON.stringify({ domeinen: v.domeinen, locaties: v.locaties, reistijd: v.reistijd, standaardReistijd: v.standaardReistijd, leerplan: v.leerplan }))); } }
+        else { j = RW.nieuwJaar(naam); if (namen.length) { const v = B.store.jaren[namen[0]]; Object.assign(j, JSON.parse(JSON.stringify({ domeinen: v.domeinen, locaties: v.locaties, reistijd: v.reistijd, standaardReistijd: v.standaardReistijd, leerplan: v.leerplan, leerkrachten: v.leerkrachten || [] }))); } }
         j.naam = naam; j.status = "concept";
         if (B.modus === "server") {
           try { await vraag("/api/jaren", { method: "POST", body: { naam } }); await vraag("/api/jaren/" + naam, { method: "PUT", body: j }); }

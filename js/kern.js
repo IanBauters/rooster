@@ -10,6 +10,7 @@
     locaties: { id: {naam} }, standaardReistijd: 20, reistijd: { "a-b": minuten },
     leerplan: { graden: [ { id, doelgroep, domein, graad, naam, leerjaren[], info,
                  richtingen: [ { id, naam, onderdelen: [ { id, label, soort, vakken[], duur, optioneel } ] } ] } ] },
+    leerkrachten: [ { id, naam, email, domeinen[], vakken[] (vakken én instrumenten), notitie } ],
     lessen: [ { id, domein, vak, soort: "groep" | "individueel", leerjaren[], richting, groep, reeks,
                 instrument, voor[], loc, dag, van, tot, lkr, bezetting, notitie } ]
   }
@@ -86,7 +87,7 @@
 
   function nieuwJaar(naam) {
     return { naam, status: "concept", domeinen: JSON.parse(JSON.stringify(DOMEINEN)), locaties: JSON.parse(JSON.stringify(LOCATIES)),
-      standaardReistijd: 20, reistijd: { ...REISTIJD }, leerplan: standaardLeerplan(), lessen: [] };
+      standaardReistijd: 20, reistijd: { ...REISTIJD }, leerplan: standaardLeerplan(), leerkrachten: [], lessen: [] };
   }
 
   function nieuweLes(extra = {}) {
@@ -288,7 +289,7 @@
   }
 
   // Publieke versie: zonder interne notities
-  function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; k.lessen.forEach((l) => delete l.notitie); return k; }
+  function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; delete k.leerkrachten; k.lessen.forEach((l) => delete l.notitie); return k; }
 
   if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
   else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };

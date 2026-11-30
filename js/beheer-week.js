@@ -41,7 +41,7 @@
     const chip = (soort, waarde, tekst, aan) => `<button type="button" class="chip ${aan ? "aan" : ""}" aria-pressed="${aan}" data-filter="${soort}" data-waarde="${esc(waarde)}" data-f="f-${soort}-${esc(waarde)}">${tekst}</button>`;
     const ljn = alleLeerjaren(j, f.domeinen);
     const graden = [...new Set(ljn.map(graadVan))];
-    const lkrs = [...new Set(j.lessen.map((l) => l.lkr).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const lkrs = [...new Set([...(j.leerkrachten || []).map((x) => x.naam), ...j.lessen.map((l) => l.lkr)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const n = actieveFilters();
     return `<section class="filterpaneel" aria-label="Filters">
       <div class="filterrij"><span class="filterkop" id="fk-dom">Domein</span><div class="chips" role="group" aria-labelledby="fk-dom">${Object.entries(j.domeinen).map(([id, d]) => chip("domein", id, `<i class="stip ${KLEUR[id]}"></i>${esc(d.naam)}`, f.domeinen.includes(id))).join("")}</div></div>
@@ -286,7 +286,11 @@
     const bestaand = [...new Set(j.lessen.filter((x) => x.domein === l.domein && x.soort === l.soort && x.vak).map((x) => x.vak))];
     const sugg = [...new Set([...vakken, ...bestaand])].sort((a, b) => a.localeCompare(b));
     const instr = [...new Set(j.lessen.filter((x) => x.instrument).map((x) => x.instrument))].sort((a, b) => a.localeCompare(b));
-    const lkrs = [...new Set(j.lessen.map((x) => x.lkr).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    // Leerkrachten: eerst wie dit vak of instrument geeft, dan de rest
+    const lijstLkr = j.leerkrachten || [];
+    const geeft = (t) => (t.vakken || []).some((v) => v.toLowerCase() === String(l.soort === "individueel" ? l.instrument : l.vak).toLowerCase());
+    const passend = lijstLkr.filter((t) => geeft(t) && (!t.domeinen || !t.domeinen.length || t.domeinen.includes(l.domein))).map((t) => t.naam);
+    const lkrs = [...new Set([...passend, ...lijstLkr.map((t) => t.naam), ...j.lessen.map((x) => x.lkr)].filter(Boolean))];
     const sel = (naam, opties, waarde) => `<div class="select licht"><select id="p-${naam}" data-veld="${naam}" data-f="p-${naam}">${opties.map(([v, t]) => `<option value="${esc(v)}" ${v === waarde ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>${ic("pijl", "draai")}</div>`;
     const tekst = (naam, label, waarde, extra = "") => `<label for="p-${naam}">${label}</label><input id="p-${naam}" data-veld="${naam}" data-f="p-${naam}" value="${esc(waarde)}" ${extra} autocomplete="off">`;
     const ongeldigeTijd = isNaN(RW.toMin(l.van)) || isNaN(RW.toMin(l.tot)) || RW.toMin(l.tot) <= RW.toMin(l.van);
@@ -318,7 +322,7 @@
         ${l.soort === "individueel" ? `<p class="uitleg">Voor een individuele les is dit de periode waarin de leerkracht lesgeeft. Leerlingen zien het hele blok; het precieze uur spreek je later af.</p>` : ""}
         <div class="veldrij">
           <div><label for="p-loc">Locatie</label>${sel("loc", Object.entries(j.locaties).map(([k, x]) => [k, x.naam]), l.loc)}</div>
-          <div>${tekst("lkr", "Leerkracht", l.lkr)}${lkrs.length ? `<div class="suggesties">${lkrs.filter((x) => x !== l.lkr).slice(0, 6).map((v) => `<button type="button" class="chip klein" data-lkr="${esc(v)}" data-f="p-lk-${esc(v)}">${esc(v)}</button>`).join("")}</div>` : ""}</div>
+          <div>${tekst("lkr", "Leerkracht", l.lkr)}${lkrs.length ? `<div class="suggesties">${passend.length ? `<span>Geeft ${esc(l.soort === "individueel" ? l.instrument : l.vak)}:</span>` : ""}${lkrs.filter((x) => x !== l.lkr).slice(0, 8).map((v) => `<button type="button" class="chip klein ${passend.includes(v) ? "sterk" : ""}" data-lkr="${esc(v)}" data-f="p-lk-${esc(v)}">${esc(v)}</button>`).join("")}</div>` : ""}</div>
         </div>
         <fieldset class="bezettingkeuze"><legend>Hoe vol is deze les?</legend>
           ${Object.entries(RW.BEZETTING).map(([k, z]) => `<label class="bkeuze ${l.bezetting === k ? "aan" : ""}"><input type="radio" name="p-bez" value="${k}" ${l.bezetting === k ? "checked" : ""} data-f="p-bez-${k}">${bezettingHtml(k)}</label>`).join("")}
@@ -361,6 +365,7 @@
       BH.sluitPaneel(false); toast("Les verwijderd. Ongedaan maken kan met Ctrl/Cmd+Z.");
       $("#hoofd").focus();
     };
+    BH.geenSpelling(p);
     if (k) { const el = p.querySelector(`[data-f="${CSS.escape(k)}"]`); if (el) el.focus(); }
     else if (focus) $("#p-vak").focus();
   }

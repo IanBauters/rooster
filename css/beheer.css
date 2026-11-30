@@ -1,5 +1,5 @@
 /* Roosterwijzer – beheer */
-.beheer .app { grid-template-columns: 300px minmax(0, 1fr); height: 100vh; }
+.beheer .app { grid-template-columns: 360px minmax(0, 1fr); height: 100vh; }
 .beheer .zijbalk { height: 100vh; }
 .beheer .hoofd { position: relative; height: 100vh; overflow-y: auto; overflow-x: hidden; display: block; padding: 24px 32px 40px; }
 .beheer .hoofd:focus { outline: none; }
@@ -360,3 +360,16 @@ table.lptabel thead th { position: static; }
 .vinkregel { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; margin-left: 8px; }
 .vinkregel input { width: 17px; height: 17px; accent-color: var(--kortrijk-donkergrijs); }
 @media print { .afdrukkop .naam { color: #1d1d1b; } .afdrukkop .naam span { display: block; } }
+
+/* leerkrachten */
+.lktabel { min-width: 1150px; }
+.lktabel col.kol-naam { width: 17%; } .lktabel col.kol-dom { width: 230px; } .lktabel col.kol-vak { width: auto; } .lktabel col.kol-mail { width: 18%; } .lktabel col.kol-info { width: 17%; } .lktabel col.kol-act { width: 84px; }
+.minichips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
+.lktabel td.tekst small { display: inline; }
+.chip.sterk { border-color: var(--kortrijk-donkergrijs); font-weight: 700; }
+
+/* Focusrand volgt de afgeronde hoeken van de tabel (anders wordt de hoek afgesneden) */
+.tabelwrap tbody tr:last-child td:first-child :is(input, select),
+.lptabelwrap tbody tr:last-child td:first-child :is(input, select) { border-bottom-left-radius: calc(var(--r-klein) - 1px); }
+.tabelwrap tbody tr:last-child td:last-child :is(input, select, .ikoon),
+.lptabelwrap tbody tr:last-child td:last-child :is(input, select) { border-bottom-right-radius: calc(var(--r-klein) - 1px); }

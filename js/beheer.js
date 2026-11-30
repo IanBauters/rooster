@@ -23,6 +23,7 @@
     raster: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
     vlag: '<path d="M5 21V4m0 0h11l-2 4 2 4H5"/>',
+    persoon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     mensen: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 014 6"/>',
     alarm: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5h.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>',
@@ -103,7 +104,13 @@
     B.vooruit = [];
     fn(j);
     plan();
-    if (teken) render();
+    if (!teken) return;
+    // Na het aanpassen van een veld (Tab of Enter) eerst de focus laten verspringen naar het
+    // volgende veld en pas dan hertekenen, zodat je vlot verder kan typen.
+    // (Bij Tab staat de focus tijdens "change" al op body, dus kijken we naar het event zelf.)
+    const ev = window.event, doel = ev && ev.target;
+    if (ev && ev.type === "change" && doel && doel.closest && doel.closest("#inhoud, #paneel")) setTimeout(render, 0);
+    else render();
   }
   function stap(van, naar, woord) {
     const s = van.pop(); if (!s) return;
@@ -140,6 +147,7 @@
     { id: "combinaties", naam: "Combinaties", ic: "raster" },
     { kop: "Instellingen" },
     { id: "leerplan", naam: "Leerplan", ic: "boek" },
+    { id: "leerkrachten", naam: "Leerkrachten", ic: "persoon" },
     { id: "locaties", naam: "Locaties", ic: "pin" },
     { kop: "Algemeen" },
     { id: "schooljaren", naam: "Schooljaren & publiceren", ic: "vlag" },
@@ -223,10 +231,14 @@
     const W = window.BH.weergaven[B.weergave];
     inhoud.className = "inhoud w-" + B.weergave;
     W(inhoud);
+    geenSpelling(inhoud);
     hoofd.scrollTop = top;
     herstelFocus(k);
     if (window.BH.naRender) window.BH.naRender();
   }
+
+  // Namen van vakken, instrumenten en leerkrachten zijn geen gewone woorden: geen rode kronkels
+  function geenSpelling(el) { $$('input:not([type="checkbox"]):not([type="radio"])', el).forEach((i) => (i.spellcheck = false)); }
 
   // ---------- paneel (bewerken van één les) ----------
   function sluitPaneel(terug = true) {
@@ -332,6 +344,6 @@
   }
   window.addEventListener("beforeunload", (e) => { if (B.vuil) { e.preventDefault(); e.returnValue = ""; } });
 
-  window.BH = Object.assign(window.BH || {}, { B, J, $, $$, esc, ic, bezettingHtml, vraag, wijzig, render, bewaar, plan, toast, openDialoog, sluitDialoog, sluitPaneel, download, afdrukken, kiesJaar, bewaarLokaal, STATUS, weergaven: (window.BH && window.BH.weergaven) || {} });
+  window.BH = Object.assign(window.BH || {}, { geenSpelling, B, J, $, $$, esc, ic, bezettingHtml, vraag, wijzig, render, bewaar, plan, toast, openDialoog, sluitDialoog, sluitPaneel, download, afdrukken, kiesJaar, bewaarLokaal, STATUS, weergaven: (window.BH && window.BH.weergaven) || {} });
   document.addEventListener("DOMContentLoaded", start);
 })();

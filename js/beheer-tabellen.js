@@ -265,10 +265,12 @@
         <li>Open in DKO3 <b>Personeel › Alle personeelsleden</b>.</li>
         <li>Vink alles uit behalve <b>Leerkrachten</b>.</li>
         <li>Klik rechts bovenaan op het <b>exporteer-icoon</b> (pijl naar beneden).</li>
-        <li>Kies bij Exporteren naar <b>Microsoft Excel 2007 (xlsx)</b> en vink <b>(alle kolommen)</b> aan.</li>
+        <li>Kies bij Exporteren naar <b>Microsoft Excel 2007 (xlsx)</b>. Vink bij Kolommen <b>(alle kolommen)</b> uit en vink enkel deze aan:
+          <span class="kolomlijst"><b>naam</b>, <b>rol(len)</b>, <b>actieve opdrachten</b>, <b>e-mailadres account</b>, <b>vestigingsplaatsen</b>, <b>vakken (huidig schooljaar)</b> en <b>e-mailadressen transactioneel (gescheiden door komma)</b>.</span>
+          <span class="zacht">Zo komen gevoelige gegevens zoals het rijksregisternummer en het rekeningnummer niet in het bestand.</span></li>
         <li>Klik <b>Exporteren</b> en kies hieronder het bestand dat je kreeg (bv. <i>personeelsleden.xlsx</i>).</li>
       </ol>
-      <p class="privacy">${ic("slot")} <span>Het bestand wordt enkel in deze browser gelezen. We nemen alleen <b>naam, e-mailadres, vakken en vestigingsplaatsen</b> over. Rijksregisternummer, adres, telefoon, rekeningnummer en de andere kolommen worden genegeerd en nergens bewaard. Gooi het bestand daarna weg.</span></p>
+      <p class="privacy">${ic("slot")} <span>Het bestand wordt enkel in deze browser gelezen. We nemen alleen <b>naam, e-mailadres, vakken en vestigingsplaatsen</b> over. Heb je toch alle kolommen geëxporteerd, dan worden de andere genegeerd en nergens bewaard. Gooi het bestand daarna weg.</span></p>
       <label class="bestandknop"><input type="file" id="dko3-bestand" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"> ${ic("upload")} Bestand kiezen…</label>
       <p id="dko3-fout" class="veldfout" role="alert"></p>
       <div id="dko3-voorbeeld"></div>

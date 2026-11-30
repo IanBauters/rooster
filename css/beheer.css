@@ -406,3 +406,5 @@ table.lptabel thead th { position: static; }
 .dko3tabel th:first-child { width: 44px; } .dko3tabel th:nth-child(2) { width: 18%; } .dko3tabel th:nth-child(4) { width: 12%; } .dko3tabel th:nth-child(5) { width: 22%; }
 .dko3tabel td { height: auto; min-height: 36px; padding: 6px 0; }
 .dko3tabel tr.grijs td { color: #6b7375; }
+.stappenlijst .kolomlijst, .stappenlijst .zacht { display: block; margin-top: 2px; }
+.stappenlijst .zacht { font-size: .84rem; }

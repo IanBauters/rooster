@@ -161,7 +161,7 @@ body.paneel-open .beheer .hoofd, body.paneel-open .hoofd { padding-right: 460px;
 
 /* ---------- tabellen ---------- */
 .matrixwrap { overflow: auto; border-radius: var(--r); border: 1px solid var(--lijn); }
-.tabelwrap { max-height: calc(100vh - 150px); }
+.tabelwrap { max-height: none; }
 /* Tabellen in rekenblad-stijl: elk vakje is een veld, zonder lijntjes onder elk veld */
 table.data { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font-size: .86rem; background: var(--wit); }
 table.data th, table.data td { border-right: 1px solid #dfe3e3; border-bottom: 1px solid #dfe3e3; }
@@ -176,6 +176,9 @@ table.data select { -webkit-appearance: none; appearance: none; padding-right: 2
 table.data input:hover, table.data select:hover { background-color: #f2f3f3; }
 table.data input:focus, table.data select:focus { background-color: var(--wit); outline: 2px solid #0065b0; outline-offset: -2px; }
 table.data td > span:not(.celbez), table.data td.tekst { padding: 0 10px; }
+/* Geen tekst over twee regels in tabellen: afkappen met … (de volledige tekst staat in de tooltip) */
+table.data td > span:not(.celbez):not(.minichips) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.data td.tekst { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table.data td.midden { text-align: center; }
 table.data input[type="checkbox"] { width: 18px; height: 18px; margin: 0 auto; display: block; accent-color: var(--kortrijk-donkergrijs); cursor: pointer; }
 table.data .ikoon { width: 30px; height: 30px; }
@@ -409,3 +412,10 @@ table.lptabel thead th { position: static; }
 .stappenlijst .kolomlijst, .stappenlijst .zacht { display: block; margin-top: 2px; }
 .stappenlijst .zacht { font-size: .84rem; }
 .melding.let { background: #fff3c4; color: #6b4e00; }
+
+/* Tabelpagina's: enkel de tabel scrolt (niet de pagina én de tabel) */
+.beheer .hoofd.vol { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 20px; }
+.hoofd.vol > .inhoud { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hoofd.vol > .inhoud > * { flex: none; }
+.hoofd.vol > .inhoud > .tabelwrap { flex: 1 1 auto; min-height: 160px; overflow: auto; }
+table.data td.tekst > span { padding: 0 !important; display: inline; }

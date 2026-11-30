@@ -198,7 +198,7 @@
   function leerkrachten(el) {
     const j = J();
     if (!j.leerkrachten) j.leerkrachten = [];
-    const lijst = [...j.leerkrachten].sort((a, b) => a.naam.localeCompare(b.naam));
+    const lijst = [...j.leerkrachten].sort((a, b) => a.naam.localeCompare(b.naam, "nl", { numeric: true }));
     const lessenVan = (n) => j.lessen.filter((l) => l.lkr && l.lkr === n);
     const uren = (ls) => ls.reduce((s, l) => s + Math.max(0, (RW.toMin(l.tot) - RW.toMin(l.van)) || 0), 0);
     const fmtUren = (m) => (m / 60).toLocaleString("nl-BE", { maximumFractionDigits: 2 }) + " u";
@@ -212,9 +212,9 @@
         <tbody>${lijst.map((t) => { const ls = lessenVan(t.naam); const locs = [...new Set(ls.map((l) => RW.locNaam(j, l.loc)))]; return `<tr>
           <td><input data-lk="${t.id}" data-v="naam" data-f="lk-${t.id}-naam" value="${esc(t.naam)}" aria-label="Naam"></td>
           <td class="tekst"><span class="minichips">${Object.entries(j.domeinen).map(([d, x]) => `<button type="button" class="chip klein ${(t.domeinen || []).includes(d) ? "aan" : ""}" aria-pressed="${(t.domeinen || []).includes(d)}" data-lkdom="${t.id}|${d}" data-f="lkd-${t.id}-${d}">${esc(x.naam)}</button>`).join("")}</span></td>
-          <td><input data-lk="${t.id}" data-v="vakken" data-f="lk-${t.id}-vakken" value="${esc((t.vakken || []).join(", "))}" placeholder="bv. Cello, MCV" aria-label="Vakken en instrumenten van ${esc(t.naam)}" list="lk-vakken"></td>
+          <td><input data-lk="${t.id}" data-v="vakken" data-f="lk-${t.id}-vakken" value="${esc((t.vakken || []).join(", "))}" placeholder="bv. Cello, MCV" aria-label="Vakken en instrumenten van ${esc(t.naam)}"></td>
           <td><input data-lk="${t.id}" data-v="email" data-f="lk-${t.id}-email" value="${esc(t.email || "")}" type="email" aria-label="E-mail van ${esc(t.naam)}"></td>
-          <td class="tekst"><span>${ls.length ? `${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))}<small class="zacht"> · ${esc(locs.join(", "))}</small>` : `<span class="zacht">geen${(t.vestigingen || []).length ? ` · ${esc(t.vestigingen.join(", "))}` : ""}</span>`}</span></td>
+          <td class="tekst" title="${esc(ls.length ? `${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))} · ${locs.join(", ")}` : `Nog geen lessen${(t.vestigingen || []).length ? ` · vestigingen: ${t.vestigingen.join(", ")}` : ""}`)}">${ls.length ? `${ls.length} ${ls.length === 1 ? "les" : "lessen"} · ${fmtUren(uren(ls))}<span class="zacht"> · ${esc(locs.join(", "))}</span>` : `<span class="zacht">geen${(t.vestigingen || []).length ? ` · ${esc(t.vestigingen.join(", "))}` : ""}</span>`}</td>
           <td class="midden rijacties"><button type="button" class="ikoon" data-lkweek="${esc(t.naam)}" data-f="lkw-${t.id}" title="Weekrooster van ${esc(t.naam)}">${ic("kalender")}<span class="sr">Weekrooster van ${esc(t.naam)}</span></button><button type="button" class="ikoon" data-lkweg="${t.id}" data-f="lkx-${t.id}" title="Verwijderen">${ic("vuilbak")}<span class="sr">${esc(t.naam)} verwijderen</span></button></td>
         </tr>`; }).join("")}</tbody></table></div>
         <p class="uitleg">De e-mailadressen komen niet op de publieke site. Lessen en uren tellen het hele blok, ook bij individuele lessen.</p>`
@@ -253,9 +253,6 @@
       wijzig(`${t.naam} verwijderd`, (jj) => { jj.leerkrachten = jj.leerkrachten.filter((x) => x.id !== t.id); });
       toast(n ? `${t.naam} verwijderd uit de lijst. De ${n} lessen houden de naam; ongedaan maken kan.` : `${t.naam} verwijderd.`);
     }));
-    // suggesties voor "geeft les in" (datalist wordt niet getoond in Safari, maar typen werkt altijd)
-    if (!$("#lk-vakken")) { const dl = document.createElement("datalist"); dl.id = "lk-vakken"; document.body.appendChild(dl); }
-    $("#lk-vakken").innerHTML = sugg.map((v) => `<option value="${esc(v)}">`).join("");
   }
 
   // ---------- importeren uit DKO3 ----------
@@ -289,12 +286,12 @@
           <tbody>${lijst.map((x, i) => `<tr class="${x.actie === "overslaan" || x.actie === "ongewijzigd" ? "grijs" : ""}">
             <td class="midden">${x.actie === "nieuw" || x.actie === "bijwerken" ? `<input type="checkbox" data-dk="${i}" ${x.kies ? "checked" : ""} aria-label="${esc(x.naam)} importeren">` : ""}</td>
             <td class="tekst"><span>${esc(x.naam)}</span></td>
-            <td class="tekst"><span>${esc(x.vakken.join(", ")) || '<span class="zacht">–</span>'}</span></td>
+            <td class="tekst" title="${esc(x.vakken.join(", "))}">${esc(x.vakken.join(", ")) || '<span class="zacht">–</span>'}</td>
             <td class="tekst"><span>${esc(x.domeinen.map((d) => J().domeinen[d]?.naam || d).join(", "))}</span></td>
             <td class="tekst"><span>${esc(x.email)}</span></td>
             <td class="tekst"><span>${x.actie === "nieuw" ? "Nieuw" : x.actie === "bijwerken" ? `Aanvullen${x.extraVakken && x.extraVakken.length ? ": " + esc(x.extraVakken.join(", ")) : ""}` : x.actie === "ongewijzigd" ? "Al aanwezig" : "Overgeslagen: " + esc(x.overslaan)}</span></td>
           </tr>`).join("")}</tbody></table></div>
-          <p class="uitleg">Vakken zonder stijl ("Cello (klassiek)" wordt "Cello"), zodat ze overeenkomen met de instrumenten in de lessen. Het domein is een gok op basis van de vakken: kijk het na.</p>`;
+          <p class="uitleg">Vakken zonder stijl ("Cello (klassiek)" wordt "Cello"), zodat ze overeenkomen met de instrumenten in de lessen. Alle vakken komen ook in de lijst <b>Vakken en instrumenten</b> bij Leerplan. Het domein is een gok op basis van de vakken: kijk het na.</p>`;
         $$("[data-dk]", k).forEach((c) => (c.onchange = () => { lijst[+c.dataset.dk].kies = c.checked; toon(); }));
       };
       $("#dko3-bestand", k).onchange = async (e) => {
@@ -322,9 +319,13 @@
               if (!b.email) b.email = x.email;
             } else jj.leerkrachten.push({ id: RW.uid(), naam: x.naam, email: x.email, domeinen: x.domeinen, vakken: x.vakken, vestigingen: x.vestigingen });
           }
+          // Vakken en instrumenten uit DKO3 in de vakkenlijst (voor de suggesties en het leerplan)
+          jj.vakken = jj.vakken || [];
+          for (const x of lijst) for (const v of x.vakken) if (!jj.vakken.some((y) => y.naam.toLowerCase() === v.toLowerCase())) jj.vakken.push({ naam: v, domein: window.DKO3.domeinVan(v), soort: window.DKO3.soortVan(v) });
+          jj.vakken.sort((a, b) => a.naam.localeCompare(b.naam));
         });
         BH.sluitDialoog();
-        toast(`${kies.length} leerkrachten geïmporteerd. Ongedaan maken kan.`);
+        toast(`${kies.length} leerkrachten geïmporteerd, en hun vakken staan nu bij Leerplan › Vakken en instrumenten. Ongedaan maken kan.`);
       };
     });
   }

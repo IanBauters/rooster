@@ -230,6 +230,7 @@
     const inhoud = $("#inhoud");
     const W = window.BH.weergaven[B.weergave];
     inhoud.className = "inhoud w-" + B.weergave;
+    hoofd.classList.toggle("vol", ["lessen", "leerkrachten"].includes(B.weergave));
     W(inhoud);
     geenSpelling(inhoud);
     hoofd.scrollTop = top;

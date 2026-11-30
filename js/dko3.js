@@ -99,6 +99,12 @@
     return "muziek";
   }
   // Kolommen zoeken op naam; elke kolom is optioneel behalve een naam (of voornaam + familienaam)
+  // Groepsvak of individueel (instrument, zang)? Een gok op basis van de naam; aan te passen bij Leerplan
+  function soortVan(vak) {
+    const v = norm(vak);
+    if (/mcv|lab\b|lab$|groepsmusiceren|combo|koor|atelier|studio|theorie|geschiedenis|cultuur|compositie|arrangeren|contrapunt|improvisatie|opmaatjes|springveer|plankgast|dans|drama|theater|zorgklas|ontdekking|radio|schrijven|spreken|comedy|literair|klanklab|electronics|musical|prelude|maken/.test(v)) return "groep";
+    return "individueel";
+  }
   function kolommen(kop) {
     const k = kop.map(norm), zoek = (...res) => { for (const re of res) { const i = k.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
     return {
@@ -157,5 +163,6 @@
     });
   }
 
-  root.DKO3 = { leesBestand, naarLeerkrachten, vergelijk, naamVan, vakVan, domeinVan };
+  root.DKO3 = { leesBestand, naarLeerkrachten, vergelijk, naamVan, vakVan, domeinVan, soortVan };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.DKO3;
 })(typeof window !== "undefined" ? window : globalThis);

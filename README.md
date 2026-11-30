@@ -121,6 +121,19 @@ In **Workers › roosterwijzer › Settings › Variables and Secrets**:
 `MAGIC_LINK` = `aan`, `MAIL_AFZENDER` = bv. `Roosterwijzer <rooster@jouwdomein.be>`, en als
 geheim `RESEND_API_KEY` (een gratis account bij resend.com, met je domein erin ingesteld).
 
+### Reistijden met verkeer (Google)
+Bij **Locaties** vul je per locatie een adres in en klik je **Ophalen bij Google**. Google
+voorspelt dan per dag en uur (42 momenten per week) hoe lang de rit met de auto duurt; de
+planner gebruikt het uur waarop een leerling vertrekt. De vaste reistijden blijven als
+reserve. Nodig, één keer:
+1. Een project in de Google Cloud console met facturatie, en daarin de **Routes API** aanzetten.
+2. Een API-sleutel maken en die beperken tot de Routes API.
+3. In Cloudflare bij **Variables and Secrets** het geheim `GOOGLE_MAPS_KEY` toevoegen.
+
+Google rekent per rit. Met 8 locaties vraagt één keer ophalen 42 × 8 × 8 = 2688 ritten;
+de gratis hoeveelheid per maand van Google is groter. Zet in de Google Cloud console een
+budgetwaarschuwing en een dagelijkse limiet, voor de zekerheid.
+
 ### Verhuizen naar een ander Cloudflare-account
 Download in het oude account een **volledige back-up**, doe in het nieuwe account stappen
 1 tot 5 en kies **Back-up terugzetten**. Iedereen meldt daarna één keer opnieuw aan.

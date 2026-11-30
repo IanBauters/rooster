@@ -212,7 +212,7 @@ table.lptabel thead th { position: static; }
 .loclijst { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
 .loclijst li { display: flex; align-items: center; gap: 8px; background: var(--vlak); border-radius: var(--r-klein); padding: 6px 6px 6px 8px; font-size: .84rem; }
 .loclijst input { flex: 1; min-width: 0; border: 1px solid #868e90; border-radius: 8px; padding: 6px 8px; background: var(--wit); }
-.reislijst { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
+.reislijst-oud { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
 .reislijst li { display: flex; align-items: center; gap: 8px; background: var(--vlak); border-radius: var(--r-klein); padding: 6px 10px 6px 12px; font-size: .86rem; }
 .reislijst li > span:first-child { flex: 1; }
 .reislijst input, #loc-std { border: 1px solid #868e90; border-radius: 8px; padding: 5px 8px; text-align: right; background: var(--wit); }
@@ -378,3 +378,17 @@ table.lptabel thead th { position: static; }
 .paneelvoet { position: sticky; bottom: -30px; margin: 4px -20px -30px; padding: 14px 20px 20px; background: var(--wit); border-top: 1px solid var(--lijn); display: flex; align-items: center; gap: 12px; box-shadow: 0 -8px 16px -12px rgba(0,0,0,.18); }
 .paneelvoet .donkereknop { flex: none; }
 .paneelvoet .zacht { font-size: .8rem; }
+
+.loctabel col.kol-naam { width: 24%; } .loctabel col.kol-info { width: 90px; } .loctabel col.kol-act { width: 60px; }
+.reistabel th[scope="row"] { font-weight: 600; color: var(--inkt); background: var(--wit); text-align: left; padding: 0 10px; }
+.reistabel col.kol-rit { width: 30%; }
+.reistabel td:last-child input { max-width: 140px; }
+.uitlegkaart .balkje { margin: 4px 0 0; }
+.uitlegkaart .donkereknop:disabled { opacity: .45; cursor: default; }
+
+/* Tellers in het overzicht zijn klikbaar: ze tonen de lijst eronder */
+.kpi.knop { border: 0; text-align: left; font: inherit; cursor: pointer; }
+.kpi.knop:disabled { cursor: default; }
+.kpi.knop:hover:not(:disabled) { box-shadow: inset 0 0 0 2px currentColor; }
+.kpi.knop.gekozen { box-shadow: inset 0 0 0 3px currentColor; }
+.kpi.knop span { font-weight: 600; }

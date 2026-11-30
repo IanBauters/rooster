@@ -128,25 +128,71 @@
   function locaties(el) {
     const j = J();
     const ids = Object.keys(j.locaties);
-    const paren = []; for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) paren.push([ids[a], ids[b]]);
+    const paren = []; for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) paren.push([ids[x], ids[y]]);
     const gebruik = (id) => j.lessen.filter((l) => l.loc === id).length;
+    const P = j.reisProfiel;
+    const momenten = P ? Object.keys(P.slots).sort((m, n) => RW.DAGEN.indexOf(m.split("-")[0]) - RW.DAGEN.indexOf(n.split("-")[0]) || +m.split("-")[1] - +n.split("-")[1]) : [];
+    const moment = P && momenten.includes(B.reisMoment) ? B.reisMoment : momenten.find((m) => m === "di-17") || momenten[0];
+    const metAdres = ids.filter((id) => (j.locaties[id].adres || "").trim()).length;
+    const aantal = Object.values(RW.REIS_MOMENTEN).reduce((s2, u) => s2 + u.length, 0);
+    const mNaam = (m) => { const [d, u] = m.split("-"); return `${RW.DAGNAAM[d]} ${u}:00`; };
+    const g = (a2, b2) => P && moment && P.slots[moment] ? P.slots[moment][a2 + ">" + b2] : null;
+    // Bereik over de hele week (snelste en traagste moment)
+    const bereik = (a2, b2) => { if (!P) return null; const v = momenten.map((m) => P.slots[m][a2 + ">" + b2]).filter((x) => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
     el.innerHTML = `<header class="bkop"><div><h2>Locaties</h2><p>Lesplaatsen en de reistijd ertussen. De planner laat genoeg tijd tussen twee lessen op verschillende plaatsen.</p></div>
       <div class="acties"><button type="button" id="loc-nieuw" class="donker" data-f="loc-nieuw">${ic("plus")} Locatie toevoegen</button></div></header>
-      <ul class="loclijst">${ids.map((id) => `<li><input data-locnaam="${id}" data-f="ln-${id}" value="${esc(j.locaties[id].naam)}" aria-label="Naam locatie"><span class="zacht">${gebruik(id)} lessen</span>
-        <button type="button" class="ikoon" data-locweg="${id}" data-f="lw-${id}" ${gebruik(id) ? "disabled" : ""} title="${gebruik(id) ? "Er staan nog lessen op deze locatie" : "Verwijderen"}">${ic("vuilbak")}<span class="sr">${esc(j.locaties[id].naam)} verwijderen</span></button></li>`).join("")}</ul>
-      <h3 class="tussenkop">Reistijden</h3>
-      <p class="uitleg"><label for="loc-std">Reistijd als er niets ingevuld is</label> <input id="loc-std" class="smal" inputmode="numeric" value="${j.standaardReistijd}" data-f="loc-std"> minuten</p>
-      <ul class="reislijst">${paren.map(([a, b]) => { const k = j.reistijd[a + "-" + b] !== undefined ? a + "-" + b : b + "-" + a; const w = j.reistijd[k]; return `<li><span>${esc(j.locaties[a].naam)} ⇄ ${esc(j.locaties[b].naam)}</span><input data-reis="${a}-${b}" data-f="r-${a}-${b}" value="${w ?? ""}" placeholder="${j.standaardReistijd}" inputmode="numeric" class="smal" aria-label="Reistijd ${esc(j.locaties[a].naam)} – ${esc(j.locaties[b].naam)} in minuten"><span class="zacht">min</span></li>`; }).join("")}</ul>`;
-    $("#loc-nieuw").onclick = () => wijzig("locatie toegevoegd", (jj) => { jj.locaties["loc" + RW.uid()] = { naam: "Nieuwe locatie" }; });
+      <div class="tabelwrap"><table class="data loctabel"><caption class="sr">Locaties</caption>
+        <colgroup><col class="kol-naam"><col><col class="kol-info"><col class="kol-act"></colgroup>
+        <thead><tr><th scope="col">Naam</th><th scope="col">Adres (voor de reistijden met verkeer)</th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
+        <tbody>${ids.map((id) => `<tr>
+          <td><input data-locnaam="${id}" data-f="ln-${id}" value="${esc(j.locaties[id].naam)}" aria-label="Naam locatie"></td>
+          <td><input data-locadres="${id}" data-f="la-${id}" value="${esc(j.locaties[id].adres || "")}" placeholder="straat en nummer, gemeente" aria-label="Adres van ${esc(j.locaties[id].naam)}"></td>
+          <td class="tekst"><span class="${gebruik(id) ? "" : "zacht"}">${gebruik(id)}</span></td>
+          <td class="midden"><button type="button" class="ikoon" data-locweg="${id}" data-f="lw-${id}" ${gebruik(id) ? "disabled" : ""} title="${gebruik(id) ? "Er staan nog lessen op deze locatie" : "Verwijderen"}">${ic("vuilbak")}<span class="sr">${esc(j.locaties[id].naam)} verwijderen</span></button></td>
+        </tr>`).join("")}</tbody></table></div>
+
+      <h3 class="tussenkop">Reistijden met verkeer</h3>
+      <div class="uitlegkaart">
+        <p>Op zaterdag om 9 uur rij je sneller dan op dinsdag om 17 uur. Google voorspelt per dag en uur hoe lang de rit met de auto duurt, op basis van het gewone verkeer. De planner gebruikt dan het uur waarop de leerling vertrekt.</p>
+        ${P ? `<p>${ic("vink")} Opgehaald op ${new Date(P.opgehaald).toLocaleString("nl-BE", { dateStyle: "long", timeStyle: "short" })} voor ${P.locaties.length} locaties en ${momenten.length} momenten per week.${P.fouten && P.fouten.length ? ` <b>${P.fouten.length} momenten lukten niet.</b>` : ""}</p>` : ""}
+        <div class="balkje">
+          <button type="button" id="reis-google" class="donkereknop" data-f="reis-google" ${B.modus !== "server" || metAdres < 2 ? "disabled" : ""}>${ic("download")} ${P ? "Opnieuw ophalen" : "Ophalen bij Google"}</button>
+          ${P ? `<label class="vinkregel"><input type="checkbox" id="reis-actief" data-f="reis-actief" ${P.actief !== false ? "checked" : ""}> Reistijden met verkeer gebruiken</label>` : ""}
+        </div>
+        <p class="uitleg">${B.modus !== "server" ? "Ophalen kan enkel in de online versie (Cloudflare), met een Google-sleutel." : metAdres < 2 ? "Vul eerst bij de locaties een adres in." : `Eén keer ophalen vraagt ${aantal * metAdres * metAdres} ritten op bij Google (${aantal} momenten × ${metAdres} × ${metAdres} locaties). Google rekent per rit; de gratis hoeveelheid per maand volstaat voor één keer ophalen.`}</p>
+      </div>
+
+      ${P ? `<div class="balkje"><label class="filterkop" for="reis-moment">Toon reistijden op</label><div class="select licht"><select id="reis-moment" data-f="reis-moment">${momenten.map((m) => `<option value="${m}" ${m === moment ? "selected" : ""}>${mNaam(m)}</option>`).join("")}</select>${ic("pijl", "draai")}</div></div>` : ""}
+      <div class="tabelwrap"><table class="data reistabel"><caption class="sr">Reistijden tussen de locaties</caption><colgroup><col class="kol-rit"></colgroup>
+        <thead><tr><th scope="col">Rit</th>${P ? `<th scope="col">${esc(mNaam(moment))} heen</th><th scope="col">terug</th><th scope="col">Hele week</th>` : ""}<th scope="col" title="Gebruikt als er geen tijd met verkeer is">Vaste reistijd</th></tr></thead>
+        <tbody>${paren.map(([a2, b2]) => { const k = j.reistijd[a2 + "-" + b2] !== undefined ? a2 + "-" + b2 : b2 + "-" + a2; const w = j.reistijd[k]; const br = bereik(a2, b2); return `<tr>
+          <th scope="row" class="tekst">${esc(j.locaties[a2].naam)} ⇄ ${esc(j.locaties[b2].naam)}</th>
+          ${P ? `<td class="tekst">${g(a2, b2) != null ? g(a2, b2) + " min" : '<span class="zacht">–</span>'}</td><td class="tekst">${g(b2, a2) != null ? g(b2, a2) + " min" : '<span class="zacht">–</span>'}</td><td class="tekst">${br ? `${br[0]}–${br[1]} min` : '<span class="zacht">–</span>'}</td>` : ""}
+          <td><input data-reis="${a2}-${b2}" data-f="r-${a2}-${b2}" value="${w ?? ""}" placeholder="${j.standaardReistijd} min" inputmode="numeric" aria-label="Vaste reistijd ${esc(j.locaties[a2].naam)} – ${esc(j.locaties[b2].naam)} in minuten"></td>
+        </tr>`; }).join("")}</tbody></table></div>
+      <p class="uitleg">${P ? "De vaste reistijd geldt enkel voor ritten waar Google niets voor gaf, of als je de tijden met verkeer uitzet. " : ""}<label for="loc-std">Vaste reistijd als er niets ingevuld is:</label> <input id="loc-std" class="smal" inputmode="numeric" value="${j.standaardReistijd}" data-f="loc-std"> minuten</p>`;
+    $("#loc-nieuw").onclick = () => wijzig("locatie toegevoegd", (jj) => { jj.locaties["loc" + RW.uid()] = { naam: "Nieuwe locatie", adres: "" }; });
     $$("[data-locnaam]", el).forEach((v) => (v.onchange = () => wijzig("naam locatie", (jj) => { jj.locaties[v.dataset.locnaam].naam = v.value.trim() || "Locatie"; })));
-    $$("[data-locweg]", el).forEach((b) => (b.onclick = () => wijzig("locatie verwijderd", (jj) => { delete jj.locaties[b.dataset.locweg]; })));
+    $$("[data-locadres]", el).forEach((v) => (v.onchange = () => wijzig("adres locatie", (jj) => { jj.locaties[v.dataset.locadres].adres = v.value.trim(); })));
+    $$("[data-locweg]", el).forEach((b2) => (b2.onclick = () => wijzig("locatie verwijderd", (jj) => { delete jj.locaties[b2.dataset.locweg]; })));
     $("#loc-std").onchange = (e) => wijzig("standaardreistijd", (jj) => { jj.standaardReistijd = Math.max(0, parseInt(e.target.value, 10) || 0); });
     $$("[data-reis]", el).forEach((v) => (v.onchange = () => wijzig("reistijd", (jj) => {
-      const [a, b] = v.dataset.reis.split("-"); delete jj.reistijd[b + "-" + a];
-      if (v.value.trim() === "") delete jj.reistijd[a + "-" + b]; else jj.reistijd[a + "-" + b] = Math.max(0, parseInt(v.value, 10) || 0);
+      const [a2, b2] = v.dataset.reis.split("-"); delete jj.reistijd[b2 + "-" + a2];
+      if (v.value.trim() === "") delete jj.reistijd[a2 + "-" + b2]; else jj.reistijd[a2 + "-" + b2] = Math.max(0, parseInt(v.value, 10) || 0);
     })));
+    const rm = $("#reis-moment"); if (rm) rm.onchange = () => { B.reisMoment = rm.value; BH.render(); };
+    const ra = $("#reis-actief"); if (ra) ra.onchange = () => wijzig(ra.checked ? "reistijden met verkeer aan" : "reistijden met verkeer uit", (jj) => { jj.reisProfiel.actief = ra.checked; });
+    $("#reis-google").onclick = async () => {
+      if (!confirm(`Reistijden met verkeer ophalen bij Google voor ${metAdres} locaties?\n\nDit vraagt ${aantal * metAdres * metAdres} ritten op. Dat duurt even.`)) return;
+      const knop = $("#reis-google"); knop.disabled = true; knop.textContent = "Bezig met ophalen…";
+      try {
+        if (B.vuil) await BH.bewaar();
+        const r = await BH.vraag("/api/reistijden/" + j.naam, { method: "POST", body: {} });
+        wijzig("reistijden met verkeer opgehaald", (jj) => { jj.reisProfiel = r; });
+        toast(r.fouten && r.fouten.length ? `Opgehaald, maar ${r.fouten.length} momenten lukten niet.` : "Reistijden met verkeer opgehaald.");
+      } catch (e) { toast(e.message); BH.render(); }
+    };
   }
-
 
   // ---------- leerkrachten ----------
   function leerkrachten(el) {

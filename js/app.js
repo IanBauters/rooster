@@ -474,35 +474,11 @@
     let rt; window.addEventListener("resize", () => { sluitPop(); clearTimeout(rt); rt = setTimeout(() => renderHoofd(false), 150); });
     document.querySelectorAll("[data-weergave]").forEach((b) => b.addEventListener("click", () => { U.weergave = b.dataset.weergave; renderHoofd(false); }));
     $("#print").addEventListener("click", () => window.print());
-    $("#ics").addEventListener("click", downloadIcs);
     $("#link").addEventListener("click", async () => {
       bewaar(); const lbl = $("#link span");
       try { await navigator.clipboard.writeText(location.href); lbl.textContent = t("link_gekopieerd"); setTimeout(() => (lbl.textContent = t("delen")), 2000); }
       catch (e) { prompt(t("link_kopieren"), location.href); }
     });
-  }
-
-  // ---------- agenda-export ----------
-  function downloadIcs() {
-    const p = verrijk(RW.plan(J, planCtx(), gekozenOpties()));
-    const [j1] = String(J.naam).split("-").map(Number);
-    const eerste = new Date(j1, 8, 1), einde = `${j1 + 1}0630T235900`;
-    const dagIdx = { ma: 1, di: 2, wo: 3, do: 4, vr: 5, za: 6 };
-    const p2 = (n) => String(n).padStart(2, "0");
-    const lijnen = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Conservatorium Kortrijk//Roosterwijzer//NL", "CALSCALE:GREGORIAN"];
-    let n = 0;
-    for (const d in p.dagen) for (const it of p.dagen[d].items) {
-      const dt = new Date(eerste); while (dt.getDay() !== dagIdx[d]) dt.setDate(dt.getDate() + 1);
-      const datum = `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}`, tijd = (m) => `${p2(Math.floor(m / 60))}${p2(m % 60)}00`;
-      const van = it.blok ? it.van : it.start, tot = it.blok ? it.tot : it.eind;
-      lijnen.push("BEGIN:VEVENT", `UID:roosterwijzer-${Date.now()}-${n++}@conservatorium-kortrijk`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-        `DTSTART;TZID=Europe/Brussels:${datum}T${tijd(van)}`, `DTEND;TZID=Europe/Brussels:${datum}T${tijd(tot)}`, `RRULE:FREQ=WEEKLY;UNTIL=${einde}`,
-        `SUMMARY:${it.instrument || it.vak}${it.blok ? " (" + t("blok_kort") + ")" : ""}`, `LOCATION:Conservatorium ${locNaam(it.loc)}`,
-        `DESCRIPTION:${it.lkr}${it.blok ? " – " + t("blok_uitleg") : ""}`, ...(it.blok ? ["TRANSP:TRANSPARENT"] : []), "END:VEVENT");
-    }
-    lijnen.push("END:VCALENDAR");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lijnen.join("\r\n")], { type: "text/calendar" })); a.download = "lessenrooster-conservatorium.ics"; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // ---------- teksten en opstart ----------

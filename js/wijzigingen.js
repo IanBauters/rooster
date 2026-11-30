@@ -1,5 +1,6 @@
 /* Wat er veranderde, nieuwste eerst. Wordt bij elke nieuwe versie bijgewerkt. */
-window.RW_WIJZIGINGEN = [{"t":"2026-11-30T15:23:57+01:00","s":"Voorstellen heten gewoon Voorstel 1, 2, 3 (geen 'Beste keuze' meer)"},
+window.RW_WIJZIGINGEN = [{"t":"2026-11-30T15:24:24+01:00","s":"Knop 'Naar agenda' weg: een voorstel is nog geen definitief rooster"},
+{"t":"2026-11-30T15:23:58+01:00","s":"Voorstellen heten gewoon Voorstel 1, 2, 3 (geen 'Beste keuze' meer)"},
 {"t":"2026-11-30T15:22:33+01:00","s":"Filters: meer ruimte tussen de pillen; leerkracht en zoeken op een eigen rij, netjes in lijn"},
 {"t":"2026-11-30T15:20:49+01:00","s":"Voorbeeld van de publieke site volgt het beheer: elke wijziging is meteen te zien; juiste stapverwijzing bij het instrument"},
 {"t":"2026-11-30T15:19:28+01:00","s":"Leerkrachten voorstellen volgens locatie: wie volgens DKO3 niet op die vestiging werkt, valt weg (en het overzicht meldt het)"},

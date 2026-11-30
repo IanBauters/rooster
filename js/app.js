@@ -308,7 +308,7 @@
     const kaart = (v, i) => {
       const aan = !U.eigen && S.gekozen === i;
       return `<button type="button" class="voorstel ${aan ? "aan" : ""}" data-voorstel="${i}" aria-pressed="${aan}">
-        <span class="vnr">${i === 0 ? t("beste", "Beste keuze") : `${t("voorstel")} ${i + 1}`}</span>
+        <span class="vnr">${t("voorstel")} ${i + 1}</span>
         <span class="vdagen">${esc(dagenVan(v.p))}</span>
         <span class="vinfo">${v.p.nDagen} ${v.p.nDagen === 1 ? t("dag") : t("dagen")} · ${v.p.nLocs} ${v.p.nLocs === 1 ? t("locatie_kort") : t("locaties_kort")}</span>
         ${bezetting(v.p.bezetting)}

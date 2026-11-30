@@ -320,8 +320,10 @@
       const toon = () => {
         const tel = (a) => lijst.filter((x) => x.actie === a && x.kies).length;
         const n = tel("nieuw") + tel("bijwerken");
-        $("#dko3-ok", k).disabled = !n;
-        $("#dko3-ok", k).textContent = n ? `${n} importeren` : "Importeren";
+        const bekend = new Set((J().vakken || []).map((v) => v.naam.toLowerCase()));
+        const nieuweVakken = [...new Set(lijst.filter((x) => x.actie !== "overslaan").flatMap((x) => x.vakken))].filter((v) => !bekend.has(v.toLowerCase())).length;
+        $("#dko3-ok", k).disabled = !n && !nieuweVakken;
+        $("#dko3-ok", k).textContent = n ? `${n} importeren` : nieuweVakken ? `${nieuweVakken} vakken toevoegen` : "Importeren";
         $("#dko3-voorbeeld", k).innerHTML = `${ontbreekt.length ? `<p class="melding let">${ic("info")} <span>Deze kolommen zaten niet in het bestand: <b>${esc(ontbreekt.join(", "))}</b>. De rest wordt wel ingelezen${ontbreekt.includes("rol(len)") ? "; iedereen in de lijst wordt als leerkracht gezien" : ""}.</span></p>` : ""}<p class="dko3tel"><b>${lijst.filter((x) => x.actie === "nieuw").length}</b> nieuw · <b>${lijst.filter((x) => x.actie === "bijwerken").length}</b> aan te vullen · ${lijst.filter((x) => x.actie === "ongewijzigd").length} al aanwezig · ${lijst.filter((x) => x.actie === "overslaan").length} overgeslagen</p>
           <div class="tabelwrap dko3wrap"><table class="data dko3tabel"><caption class="sr">Voorbeeld van de import</caption>
           <thead><tr><th scope="col"><span class="sr">Importeren</span></th><th scope="col">Naam</th><th scope="col">Vakken</th><th scope="col">Domeinen</th><th scope="col">E-mail</th><th scope="col">Wat gebeurt er</th></tr></thead>
@@ -363,11 +365,11 @@
           }
           // Vakken en instrumenten uit DKO3 in de vakkenlijst (voor de suggesties en het leerplan)
           jj.vakken = jj.vakken || [];
-          for (const x of lijst) for (const v of x.vakken) if (!jj.vakken.some((y) => y.naam.toLowerCase() === v.toLowerCase())) jj.vakken.push({ naam: v, domein: window.DKO3.domeinVan(v), soort: window.DKO3.soortVan(v) });
+          for (const x of lijst.filter((y) => y.actie !== "overslaan")) for (const v of x.vakken) if (!jj.vakken.some((y) => y.naam.toLowerCase() === v.toLowerCase())) jj.vakken.push({ naam: v, domein: window.DKO3.domeinVan(v), soort: window.DKO3.soortVan(v) });
           jj.vakken.sort((a, b) => a.naam.localeCompare(b.naam));
         });
         BH.sluitDialoog();
-        toast(`${kies.length} leerkrachten geïmporteerd, en hun vakken staan nu bij Leerplan › Vakken en instrumenten. Ongedaan maken kan.`);
+        toast(`${kies.length ? kies.length + " leerkrachten geïmporteerd. " : ""}De vakken staan bij Leerplan › Vakken en instrumenten. Ongedaan maken kan.`);
       };
     });
   }

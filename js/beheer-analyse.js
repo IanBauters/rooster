@@ -100,7 +100,7 @@
     $$("[data-prob]", el).forEach((b) => (b.onclick = () => {
       const [g, i] = b.dataset.prob.split("|"), x = zicht.filter((y) => y.groep === g)[+i];
       if (x.lessen && x.lessen.length === 1) BH.openPaneel(x.lessen[0], b);
-      else if (x.lessen && x.lessen.length) { const ls = j.lessen.filter((l) => x.lessen.includes(l.id)); B.filters = { ...B.filters, domeinen: [...new Set(ls.map((l) => l.domein))], leerjaren: [], locaties: [], lkr: "", zoek: "", groep: true, individueel: true }; B.markeer = x.lessen; B.weergave = "weekrooster"; BH.render(); BH.openPaneel(x.lessen[0], null); }
+      else if (x.lessen && x.lessen.length) { const ls = j.lessen.filter((l) => x.lessen.includes(l.id)); B.filters = { ...B.filters, domeinen: [...new Set(ls.map((l) => l.domein))], leerjaren: [], locaties: [], lkr: "", zoek: "", groep: true, individueel: true }; B.weergave = "weekrooster"; BH.render(); BH.openPaneel(x.lessen[0], null); }
       else if (x.graad) { const g2 = j.leerplan.graden.find((y) => y.id === x.graad); B.lpDomein = g2.domein; B.lpDoel = g2.doelgroep; B.weergave = "leerplan"; BH.render(); }
     }));
     const vb = $("#ov-voorbeeld"); if (vb) vb.onclick = () => voorbeeld(j);
@@ -322,6 +322,7 @@
     let j; try { j = JSON.parse(await f.text()); } catch (err) { toast("Dit is geen geldig bestand."); return; }
     if (j && j.soort === "roosterwijzer-volledig") return zetVolledigTerug(j);
     if (!j || !Array.isArray(j.lessen) || !j.leerplan) { toast("Dit bestand bevat geen schooljaar."); return; }
+    const fj = RW.controleerJaar(j); if (fj.length) { toast("Dit bestand kan niet teruggezet worden: " + fj.join(", ")); return; }
     let naam = prompt("Onder welk schooljaar wil je dit terugzetten? Een bestaand concept met die naam wordt overschreven.", j.naam || "");
     if (!naam) return; naam = naam.trim();
     if (!/^\d{4}-\d{4}$/.test(naam)) { toast("Schrijf het schooljaar als 2027-2028."); return; }
@@ -343,6 +344,8 @@
   async function zetVolledigTerug(d) {
     const namen = Object.keys(d.jaren || {});
     if (!namen.length) { toast("Deze back-up bevat geen schooljaren."); return; }
+    const fout = namen.find((n) => !/^\d{4}-\d{4}$/.test(n) || RW.controleerJaar(d.jaren[n]).length);
+    if (fout) { toast(`Deze back-up kan niet teruggezet worden: schooljaar ${String(fout).slice(0, 20)} is ongeldig.`); return; }
     const bestaand = namen.filter((n) => B.store.jaren[n]);
     if (!confirm(`Volledige back-up van ${new Date(d.gemaakt).toLocaleString("nl-BE")} terugzetten?\n\nSchooljaren: ${namen.join(", ")}${bestaand.length ? `\n\nLet op: ${bestaand.join(", ")} bestaat al en wordt vervangen${B.modus === "server" ? " (er wordt eerst een kopie bewaard)" : ""}.` : ""}`)) return;
     if (B.modus === "server") {

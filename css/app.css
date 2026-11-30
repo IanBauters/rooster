@@ -83,9 +83,6 @@ button { cursor: pointer; }
 .stapinhoud > .veldlabel:first-child, .stapinhoud > .pillen:first-child, .stapinhoud > .tegels:first-child { margin-top: 4px; }
 .uitleg { font-size: .8rem; color: var(--zij-zacht); margin-top: 8px; }
 .uitleg.boven { margin: 0 0 8px; }
-.waarschuwing { display: flex; gap: 8px; align-items: flex-start; font-size: .78rem; background: rgba(243, 191, 65, .14); color: #f8d98d; padding: 8px 10px; border-radius: var(--r-klein); margin-top: 10px; }
-.waarschuwing .ic { width: 16px; height: 16px; margin-top: 1px; }
-.waarschuwing.licht { background: #fff6da; color: #6b4e00; }
 
 .pillen, .tegels { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 .pil, .tegel { position: relative; cursor: pointer; }
@@ -154,10 +151,8 @@ button { cursor: pointer; }
 .segment { display: inline-flex; background: var(--vlak); border-radius: 14px; padding: 4px; }
 .segment button { border: 0; background: none; padding: 7px 16px; border-radius: 10px; font-size: .88rem; color: var(--grijs); }
 .segment button.aan { background: var(--wit); color: var(--inkt); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-.voorstelnav { display: inline-flex; align-items: center; gap: 6px; background: var(--vlak); border-radius: 14px; padding: 4px; }
 .rond { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--wit); display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .rond:disabled { opacity: .35; cursor: default; }
-.vlabel { font-size: .88rem; padding: 0 8px; white-space: nowrap; }
 
 .balk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 12px; }
 .statistiek { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -207,9 +202,7 @@ button { cursor: pointer; }
 
 .k-paars { background: var(--paars); box-shadow: inset 4px 0 0 var(--paars-d); }
 .k-blauw { background: var(--blauw); box-shadow: inset 4px 0 0 var(--blauw-d); }
-.k-geel { background: var(--geel); box-shadow: inset 4px 0 0 #f3bf41; }
 .k-roze { background: var(--roze); box-shadow: inset 4px 0 0 var(--roze-d); }
-.k-groen { background: var(--groen); box-shadow: inset 4px 0 0 var(--groen-d); }
 .k-rood { background: var(--rood); box-shadow: inset 4px 0 0 var(--kortrijk-rood); }
 
 .venster { position: absolute; left: 0; right: 0; border: 2px dashed #b7c3dd; border-radius: 16px; background: rgba(255,255,255,.55); z-index: 1; }
@@ -252,7 +245,8 @@ button { cursor: pointer; }
 .alt:hover { border-color: var(--inkt); }
 .alt small { display: block; color: var(--grijs); font-size: .76rem; }
 .alt em { font-style: normal; font-size: .72rem; color: var(--rood-d); background: var(--rood); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-.alt.nee { opacity: .6; }
+.alt.nee { color: var(--grijs); background: var(--vlak); }
+.alt.nee b { color: var(--inkt); }
 .verwijder { border: 0; background: var(--kortrijk-donkergrijs); color: var(--wit); border-radius: 999px; padding: 10px 14px; font-weight: 600; }
 
 /* ---------------- Kleinere schermen ---------------- */
@@ -313,7 +307,7 @@ button { cursor: pointer; }
 .voorbeeldbalk { display: flex; align-items: center; gap: 8px; background: #fcefd0; color: #6b4e00; border-radius: var(--r-klein); padding: 8px 12px; font-size: .86rem; margin-bottom: 12px; }
 
 @media print {
-  .zijbalk, .segment, .voorstellen, .voorbeeldbalk, .voorstelnav, .acties, .tip, .pop { display: none !important; }
+  .zijbalk, .segment, .voorstellen, .voorbeeldbalk, .acties, .tip, .pop { display: none !important; }
   html, body { background: #fff; }
   .app { display: block; padding: 0; }
   .hoofd { box-shadow: none; padding: 0; }
@@ -327,12 +321,6 @@ button { cursor: pointer; }
 
 /* Huisstijlkop: stadslogo + naam van de dienst als label (geen sublogo) */
 .merk { flex-wrap: wrap; row-gap: 10px; }
-.stadslogo { display: block; height: 34px; width: auto; }
-.stadslogo-tekst { font-weight: 800; letter-spacing: .02em; font-size: 1.05rem; }
-.dienstlabel { display: inline-block; background: var(--kortrijk-rood); color: #fff; font-weight: 700; font-size: 1.05rem; padding: 3px 10px 4px; line-height: 1.2; }
-.merktitel { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.merktitel h1 { font-size: 1.15rem; font-weight: 700; }
-.merktitel p { font-size: .8rem; color: var(--zij-zacht); }
 
 /* Toegankelijkheid: focusrand op de donkere zijbalk in wit (contrast > 3:1) */
 .zijbalk :focus-visible { outline-color: #ffffff; }

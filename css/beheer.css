@@ -212,13 +212,7 @@ table.lptabel thead th { position: static; }
 .lptabel { border-radius: 0; }
 
 /* locaties */
-.loclijst { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
-.loclijst li { display: flex; align-items: center; gap: 8px; background: var(--vlak); border-radius: var(--r-klein); padding: 6px 6px 6px 8px; font-size: .84rem; }
-.loclijst input { flex: 1; min-width: 0; border: 1px solid #868e90; border-radius: 8px; padding: 6px 8px; background: var(--wit); }
-.reislijst-oud { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
-.reislijst li { display: flex; align-items: center; gap: 8px; background: var(--vlak); border-radius: var(--r-klein); padding: 6px 10px 6px 12px; font-size: .86rem; }
-.reislijst li > span:first-child { flex: 1; }
-.reislijst input, #loc-std { border: 1px solid #868e90; border-radius: 8px; padding: 5px 8px; text-align: right; background: var(--wit); }
+#loc-std { border: 1px solid #868e90; border-radius: 8px; padding: 5px 8px; text-align: right; background: var(--wit); }
 
 /* overzicht */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }

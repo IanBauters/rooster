@@ -265,24 +265,44 @@
     return { ok: conflicten.length === 0, dagen, conflicten, score, nDagen, nLocs: locs.size, wacht, bezetting: ergste(gekozen.map((x) => x.bezetting)) };
   }
 
-  // lijsten: per verplicht onderdeel een lijst opties
+  // lijsten: per verplicht onderdeel een lijst opties.
+  // Snel: eerst de kortste lijsten, en bij elke stap enkel de dagen controleren die veranderen
+  // (met een geheugen per dag). De volledige score rekenen we pas uit voor complete voorstellen.
   function voorstellen(J, ctx, lijsten, max = 8) {
     const filt = lijsten.map((l) => l.filter((op) => op.sessies.every((s) => pastAlleen(ctx, s))));
     if (!filt.length || filt.some((l) => !l.length)) return [];
-    const top = []; let teller = 0;
-    const rec = (i, gekozen) => {
-      if (teller > 120000) return;
-      if (i === filt.length) {
-        teller++;
+    const volgorde = filt.map((_, i) => i).sort((a, b) => filt[a].length - filt[b].length);
+    const geheugen = new Map();
+    const dagOk = (dag, sessies) => {
+      const sleutel = dag + "|" + sessies.map((s) => s.optie + ":" + s.lesId).sort().join(",");
+      let r = geheugen.get(sleutel);
+      if (r === undefined) { r = planDag(J, ctx, dag, sessies).ok; if (geheugen.size < 200000) geheugen.set(sleutel, r); }
+      return r;
+    };
+    const top = []; let bladeren = 0;
+    const gekozen = new Array(filt.length);
+    const rec = (k, perDag) => {
+      if (bladeren > 40000) return;
+      if (k === volgorde.length) {
+        bladeren++;
         const p = plan(J, ctx, gekozen);
         if (!p.ok) return;
         top.push({ keuzes: gekozen.map((g) => g.id), p });
         if (top.length > max * 8) { top.sort((a, b) => a.p.score - b.p.score); top.length = max * 6; }
         return;
       }
-      for (const op of filt[i]) { if (plan(J, ctx, [...gekozen, op]).ok) rec(i + 1, [...gekozen, op]); }
+      const i = volgorde[k];
+      for (const op of filt[i]) {
+        const nieuw = { ...perDag }; let ok = true;
+        const dagen = new Set(op.sessies.map((s) => s.dag));
+        for (const s of op.sessies) nieuw[s.dag] = [...(nieuw[s.dag] === perDag[s.dag] ? (perDag[s.dag] || []) : nieuw[s.dag]), { ...s, optie: op.id }];
+        for (const d of dagen) if (!dagOk(d, nieuw[d])) { ok = false; break; }
+        if (!ok) continue;
+        gekozen[i] = op;
+        rec(k + 1, nieuw);
+      }
     };
-    rec(0, []);
+    rec(0, {});
     top.sort((a, b) => a.p.score - b.p.score);
     const gezien = new Set(), uit = [];
     for (const v of top) {
@@ -310,9 +330,27 @@
     return uit;
   }
 
+  // Controle van een schooljaar dat binnenkomt (back-up terugzetten, bewaren op de server).
+  // Id's mogen enkel letters, cijfers, - en _ bevatten: zo kan een bestand geen HTML in het beheer smokkelen.
+  const veiligeId = (x) => typeof x === "string" && /^[\w-]{1,64}$/.test(x);
+  function controleerJaar(j) {
+    const f = [];
+    if (!j || typeof j !== "object") return ["Geen geldig schooljaar"];
+    if (!Array.isArray(j.lessen)) f.push("lessen ontbreekt");
+    if (!j.leerplan || !Array.isArray(j.leerplan.graden)) f.push("leerplan ontbreekt");
+    if (!j.locaties || typeof j.locaties !== "object") f.push("locaties ontbreekt");
+    if (f.length) return f;
+    if (!Object.keys(j.locaties).every(veiligeId)) f.push("ongeldige id bij een locatie");
+    if (!j.lessen.every((l) => l && veiligeId(l.id) && (!l.loc || veiligeId(l.loc)) && (!l.dag || DAGEN.includes(l.dag)))) f.push("ongeldige gegevens bij een les");
+    if (!j.leerplan.graden.every((g) => veiligeId(g.id) && (g.richtingen || []).every((r) => veiligeId(r.id) && (r.onderdelen || []).every((o) => veiligeId(o.id))))) f.push("ongeldige id in het leerplan");
+    if ((j.leerkrachten || []).some((t) => !veiligeId(t.id))) f.push("ongeldige id bij een leerkracht");
+    if (j.domeinen && !Object.keys(j.domeinen).every(veiligeId)) f.push("ongeldig domein");
+    return f;
+  }
+
   // Publieke versie: zonder interne notities
   function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; delete k.leerkrachten; delete k.vakken; k.lessen.forEach((l) => delete l.notitie); return k; }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
-  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek };
+  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
 })(typeof window !== "undefined" ? window : globalThis);

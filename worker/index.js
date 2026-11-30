@@ -28,11 +28,22 @@ const MAX_BACKUPS = 200;
 const aan = (v) => /^(aan|ja|true|1)$/i.test(String(v || ""));
 
 // ---------- hulp ----------
-const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra } });
+const VEILIG = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY" };
+const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...VEILIG, ...extra } });
+const MAX_BODY = 8 * 1024 * 1024;
+// Vergelijken in constante tijd (geen info lekken via de duur van de vergelijking)
+function gelijk(a, b) { if (a.length !== b.length) return false; let v = 0; for (let i = 0; i < a.length; i++) v |= a.charCodeAt(i) ^ b.charCodeAt(i); return v === 0; }
+
 const fout = (tekst, status = 400) => json({ fout: tekst }, status);
 const geldigEmail = (e) => typeof e === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const geldigJaar = (n) => /^\d{4}-\d{4}$/.test(n);
-async function body(req) { try { return await req.json(); } catch (e) { return {}; } }
+async function body(req) {
+  const n = +(req.headers.get("Content-Length") || 0);
+  if (n > MAX_BODY) throw Object.assign(new Error("Te groot (max. 8 MB)."), { status: 413 });
+  const tekst = await req.text();
+  if (tekst.length > MAX_BODY) throw Object.assign(new Error("Te groot (max. 8 MB)."), { status: 413 });
+  try { return JSON.parse(tekst || "{}"); } catch (e) { return {}; }
+}
 
 async function leesJson(env, sleutel, standaard) { const v = await env.ROOSTER.get(sleutel, "json"); return v ?? standaard; }
 async function schrijf(env, sleutel, waarde, opties) {
@@ -41,14 +52,7 @@ async function schrijf(env, sleutel, waarde, opties) {
 }
 const leesMeta = (env) => leesJson(env, "meta", { versie: 2, gepubliceerd: null, jaren: [] });
 
-function controleerJaar(j) {
-  const f = [];
-  if (!j || typeof j !== "object") return ["Geen geldig schooljaar"];
-  if (!Array.isArray(j.lessen)) f.push("lessen ontbreekt");
-  if (!j.leerplan || !Array.isArray(j.leerplan.graden)) f.push("leerplan ontbreekt");
-  if (!j.locaties || typeof j.locaties !== "object") f.push("locaties ontbreekt");
-  return f;
-}
+const controleerJaar = (j) => kern.controleerJaar(j);
 
 async function backup(env, naam, data) {
   const bestand = `${naam}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`.replace(/[^\w.-]/g, "_");
@@ -89,7 +93,7 @@ async function leesSessie(env, req) {
   const m = (req.headers.get("Cookie") || "").match(/(?:^|;\s*)rw_sessie=([^;]+)/);
   if (!m) return null;
   const [waarde, sig] = decodeURIComponent(m[1]).split(".");
-  if (!waarde || !sig || sig !== await teken(env, waarde)) return null;
+  if (!waarde || !sig || !gelijk(sig, await teken(env, waarde))) return null;
   try {
     const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(waarde.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
     if (d.x < Date.now()) return null;
@@ -155,6 +159,10 @@ async function haalReistijden(env, j) {
 // ---------- API ----------
 async function api(req, env, p) {
   const m = req.method;
+  if (m !== "GET" && m !== "HEAD") {
+    const herkomst = req.headers.get("Origin");
+    if (herkomst && herkomst !== new URL(req.url).origin) return fout("Verzoek van een andere site geweigerd.", 403);
+  }
   const ik = await leesSessie(env, req);
   const magicLink = aan(env.MAGIC_LINK);
 
@@ -166,8 +174,9 @@ async function api(req, env, p) {
     const e = String((await body(req)).email || "").trim().toLowerCase();
     if (!geldigEmail(e)) return fout("Geen geldig e-mailadres.");
     const g = (await leesJson(env, "gebruikers", [])).find((u) => u.email === e);
+    // Met de link per e-mail zeggen we niet of een adres bestaat (anders kan men adressen uittesten)
+    if (magicLink) { if (g) await verstuurLink(env, req, e); return json({ verstuurd: true }); }
     if (!g) return fout("Dit e-mailadres heeft geen toegang. Vraag een beheerder om je toe te voegen.", 403);
-    if (magicLink) { await verstuurLink(env, req, e); return json({ verstuurd: true }); }
     return json({ ok: true }, 200, { "Set-Cookie": cookie(req, await maakSessie(env, e), SESSIE_DUUR) });
   }
   if (p === "/api/aanmelden/link" && m === "GET") {
@@ -233,6 +242,7 @@ async function api(req, env, p) {
   if (jm) {
     const naam = jm[1], meta = await leesMeta(env);
     if (m === "PUT") {
+      if (meta.gepubliceerd === naam && !beheerder) return fout("Het publieke schooljaar kan enkel een beheerder aanpassen. Werk in een concept of vraag een beheerder.", 403);
       const j = await body(req);
       const f = controleerJaar(j); if (f.length) return fout(f.join(", "));
       const oud = await leesJson(env, "jaar:" + naam, null);
@@ -247,6 +257,7 @@ async function api(req, env, p) {
       return json({ ok: true, status: j.status });
     }
     if (m === "DELETE") {
+      if (!beheerder) return fout("Enkel beheerders kunnen een schooljaar verwijderen.", 403);
       if (meta.gepubliceerd === naam) return fout("Het gepubliceerde schooljaar kan je niet verwijderen.");
       const oud = await leesJson(env, "jaar:" + naam, null);
       if (!oud) return fout("Onbekend schooljaar", 404);
@@ -308,7 +319,7 @@ async function api(req, env, p) {
   if (bm && m === "GET") {
     const v = await env.ROOSTER.get("backup:" + bm[1]);
     if (!v) return fout("Niet gevonden", 404);
-    return new Response(v, { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="${bm[1]}"` } });
+    return new Response(v, { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="${bm[1]}"`, ...VEILIG } });
   }
 
   // Volledige back-up: alle schooljaren + gebruikers (om te verhuizen naar een ander account)
@@ -322,6 +333,7 @@ async function api(req, env, p) {
     if (!beheerder) return fout("Enkel beheerders kunnen een volledige back-up terugzetten.", 403);
     const b = await body(req);
     if (b.soort !== "roosterwijzer-volledig" || !b.jaren || typeof b.jaren !== "object") return fout("Dit is geen volledige back-up van Roosterwijzer.");
+    if (b.meta && b.meta.gepubliceerd && !geldigJaar(b.meta.gepubliceerd)) return fout("Ongeldige back-up.");
     for (const [n, j] of Object.entries(b.jaren)) { if (!geldigJaar(n) || controleerJaar(j).length) return fout(`Schooljaar ${n} in de back-up is ongeldig.`); }
     // Wat er nu staat eerst bewaren
     const huidig = await leesMeta(env);
@@ -347,7 +359,7 @@ export default {
       if (url.pathname.startsWith("/api/")) return await api(req, env, url.pathname);
       if (url.pathname === "/data/rooster.js") {
         const js = (await env.ROOSTER.get("publiek")) || "/* Nog geen schooljaar gepubliceerd */\nwindow.ROOSTER = null;\n";
-        return new Response(js, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } });
+        return new Response(js, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache", ...VEILIG } });
       }
       return env.ASSETS.fetch(req);
     } catch (e) {

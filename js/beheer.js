@@ -345,6 +345,6 @@
   }
   window.addEventListener("beforeunload", (e) => { if (B.vuil) { e.preventDefault(); e.returnValue = ""; } });
 
-  window.BH = Object.assign(window.BH || {}, { geenSpelling, B, J, $, $$, esc, ic, bezettingHtml, vraag, wijzig, render, bewaar, plan, toast, openDialoog, sluitDialoog, sluitPaneel, download, afdrukken, kiesJaar, bewaarLokaal, STATUS, weergaven: (window.BH && window.BH.weergaven) || {} });
+  window.BH = Object.assign(window.BH || {}, { geenSpelling, B, J, $, $$, esc, ic, bezettingHtml, vraag, wijzig, render, bewaar, toast, openDialoog, sluitDialoog, sluitPaneel, download, afdrukken, kiesJaar, bewaarLokaal, STATUS, weergaven: (window.BH && window.BH.weergaven) || {} });
   document.addEventListener("DOMContentLoaded", start);
 })();

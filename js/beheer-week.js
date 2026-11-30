@@ -296,7 +296,7 @@
     const tekst = (naam, label, waarde, extra = "") => `<label for="p-${naam}">${label}</label><input id="p-${naam}" data-veld="${naam}" data-f="p-${naam}" value="${esc(waarde)}" ${extra} autocomplete="off">`;
     const ongeldigeTijd = isNaN(RW.toMin(l.van)) || isNaN(RW.toMin(l.tot)) || RW.toMin(l.tot) <= RW.toMin(l.van);
     p.innerHTML = `<header class="paneelkop"><h2 id="paneel-titel">${esc(l.vak || "Nieuwe les")}</h2><button type="button" class="rond" id="p-sluit" data-f="p-sluit">${ic("kruis")}<span class="sr">Sluiten</span></button></header>
-      <form class="paneelform" onsubmit="return false">
+      <form class="paneelform" novalidate>
         <div class="veldrij">
           <div><label for="p-domein">Domein</label>${sel("domein", Object.entries(j.domeinen).map(([k, d]) => [k, d.naam]), l.domein)}</div>
           <div><span class="labelachtig" id="p-soort-l">Soort</span><div class="segment klein" role="radiogroup" aria-labelledby="p-soort-l">
@@ -357,6 +357,7 @@
       }
       wijzig(label || `${veld} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[veld] = waarde; if (veld === "domein") B.laatsteDomein = waarde; if (veld === "loc") B.laatsteLoc = waarde; });
     };
+    $(".paneelform", p).onsubmit = (e) => e.preventDefault();
     $("#p-sluit").onclick = () => BH.sluitPaneel();
     $$("[data-veld]", p).forEach((v) => (v.onchange = () => {
       let w = v.value;

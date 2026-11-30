@@ -138,6 +138,16 @@ budgetwaarschuwing en een dagelijkse limiet, voor de zekerheid.
 Download in het oude account een **volledige back-up**, doe in het nieuwe account stappen
 1 tot 5 en kies **Back-up terugzetten**. Iedereen meldt daarna één keer opnieuw aan.
 
+### Veiligheid
+- Aanmelden met een ondertekende sessiecookie (HttpOnly, Secure, SameSite=Lax), 12 uur geldig.
+- Wijzigingen worden enkel aanvaard vanaf de eigen site (controle op de herkomst).
+- Redacteurs kunnen het publieke schooljaar niet rechtstreeks aanpassen en geen jaren verwijderen.
+- Teruggezette en bewaarde gegevens worden gecontroleerd; vreemde id's worden geweigerd.
+- `_headers` zet beveiligingskoppen (o.a. Content-Security-Policy) op de site in Cloudflare.
+- Notities, leerkrachten en hun e-mailadressen komen nooit in het publieke `rooster.js`.
+- Zolang de link per e-mail uit staat, kan wie een geregistreerd e-mailadres kent aanmelden.
+  Zet het beheer dus pas open voor iedereen als `MAGIC_LINK` aan staat.
+
 ## 3. Bestanden
 
 | Bestand | Wat |
@@ -152,7 +162,8 @@ Download in het oude account een **volledige back-up**, doe in het nieuwe accoun
 | `js/formaat.js` | Maakt `data/rooster.js` leesbaar |
 | `js/i18n.js` | Teksten NL/FR |
 | `data/rooster.js` | Het gepubliceerde schooljaar (leeg tot je publiceert) |
-| `worker/index.js`, `wrangler.jsonc` | Online versie op Cloudflare (API, opslag in Workers KV) |
+| `worker/index.js`, `wrangler.jsonc`, `_headers` | Online versie op Cloudflare (API, opslag in Workers KV, beveiligingskoppen) |
+| `js/dko3.js` | Leerkrachten en vakken inlezen uit een DKO3-export |
 
 ## 4. Huisstijl en toegankelijkheid
 Huisstijl Stad Kortrijk: rood enkel voor titels, donkergrijze tekst, Exo 2 en Open Sans

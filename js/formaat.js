@@ -19,8 +19,6 @@
     return "{\n" + delen.join(",\n") + "\n}";
   }
 
-  // Leesbare JSON: één les per regel
-  function roosterNaarJson(d) { return opmaak(d) + "\n"; }
 
   function roosterNaarJs(d) {
     return "/*\n  Roosterwijzer – roostergegevens schooljaar " + (d.naam || d.schooljaar) + "\n" +
@@ -30,6 +28,6 @@
       "window.ROOSTER = " + opmaak(d) + ";\n";
   }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = { roosterNaarJs, roosterNaarJson };
-  else { root.roosterNaarJs = roosterNaarJs; root.roosterNaarJson = roosterNaarJson; }
+  if (typeof module !== "undefined" && module.exports) module.exports = { roosterNaarJs };
+  else root.roosterNaarJs = roosterNaarJs;
 })(typeof window !== "undefined" ? window : globalThis);

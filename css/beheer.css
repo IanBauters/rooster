@@ -238,7 +238,7 @@ table.lptabel thead th { position: static; }
 .backups li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--vlak); border-radius: var(--r-klein); padding: 6px 6px 6px 12px; font-size: .84rem; }
 
 /* combinaties */
-.uitlegkaart { background: var(--vlak); border-radius: var(--r); padding: 14px 18px; margin-bottom: 16px; font-size: .9rem; display: grid; gap: 8px; max-width: 920px; }
+.uitlegkaart { background: var(--vlak); border-radius: var(--r); padding: 14px 18px; margin-bottom: 16px; font-size: .9rem; display: grid; gap: 8px; }
 .uitlegkaart .ic { vertical-align: -3px; }
 .legende { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--grijs); font-size: .82rem; }
 .legende i { width: 16px; height: 16px; border-radius: 5px; display: inline-block; margin-left: 8px; border: 1px solid rgba(0,0,0,.1); }
@@ -426,25 +426,64 @@ table.data td.tekst > span { padding: 0 !important; display: inline !important; 
 .burger:hover { background: var(--zij-kaart2); }
 .beheer .merk { gap: 12px; }
 body.smal .beheer .app, body.smal.beheer .app { grid-template-columns: 76px minmax(0, 1fr); }
-body.smal .zijbalk { padding: 18px 12px; align-items: center; }
+body.smal .zijbalk { padding: 18px 16px; align-items: stretch; }
 body.smal .zijbalk .label, body.smal .merk .naam, body.smal .jaarkaart, body.smal .opslagmodus, body.smal .opslagstatus,
 body.smal .menukop, body.smal .teller, body.smal .gebruikerkaart > div, body.smal .gebruikerkaart .klein { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body.smal .merk { padding: 0; justify-content: center; }
+
 body.smal .opslag { padding: 8px; width: 100%; }
 body.smal .ongedaanrij { grid-template-columns: 1fr; }
 body.smal .ongedaanrij button, body.smal .opslag .hoofdknop { padding: 9px 0; }
 body.smal .menu { width: 100%; }
-body.smal .menuitem { justify-content: center; padding: 10px 0; position: relative; }
+body.smal .menuitem { justify-content: flex-start; position: relative; }
 body.smal .menuitem .badge { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; font-size: .62rem; padding: 0 4px; }
-body.smal .gebruikerkaart { padding: 6px; justify-content: center; width: 100%; }
-body.smal .terugknop { padding: 8px; }
-body.smal .versie { justify-content: center; }
+body.smal .gebruikerkaart { padding: 4px; background: none; }
+
+
 /* versie onderaan */
 .versie { display: flex; align-items: center; gap: 8px; font-size: .74rem; color: var(--zij-zacht); margin: 0; padding: 0 6px; }
 .versie .punt.grijs { background: #8a8a84; }
 .linkknop.licht { color: #fff; font-size: inherit; }
 body.smal .gebruikerkaart:not(:has(button)) { display: none; }
-body.smal .opslag { align-items: center; }
+
 body.smal .opslag .ongedaanrij, body.smal .opslag .hoofdknop { width: 100%; }
 body.smal .gebruikerkaart:not(:has(button)) + .versie { margin-top: auto; }
 table.data td.tekst > span.minichips { display: flex !important; flex-wrap: nowrap; gap: 6px; padding: 4px 0 !important; }
+
+/* De burger en de iconen staan op exact dezelfde plek, breed of smal (niets springt) */
+.beheer .merk { align-items: flex-start; padding: 6px 6px 10px; }
+.burger { margin-top: 7px; }
+body.smal .opslag { padding: 6px; margin: 0 -6px; }
+body.smal .ongedaanrij button, body.smal .opslag .hoofdknop { justify-content: flex-start; padding: 9px 9px; }
+body.smal .versie { padding: 0 6px; }
+.beheer .merk { min-height: 86px; box-sizing: border-box; }
+
+/* Filterbalk: alle knoppen, keuzelijsten en zoekvelden even hoog (34px) */
+.filterpaneel .chip { height: 34px; padding: 0 12px; box-sizing: border-box; line-height: 1; }
+.filterpaneel .chipgroep { height: 34px; padding: 2px; box-sizing: border-box; align-items: center; gap: 3px; }
+.filterpaneel .chipgroep .chip { height: 28px; padding: 0 10px; }
+.filterpaneel .select.licht select { height: 34px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
+.filterpaneel .zoekveld { height: 34px; padding: 0 12px; box-sizing: border-box; }
+.filterpaneel .tekstknop { height: 34px; }
+.filterpaneel .filterrij { min-height: 34px; }
+/* Smal: de naam blijft zijn hoogte houden, zodat niets eronder verspringt */
+body.smal .merk .naam { position: static !important; width: 0 !important; height: auto !important; clip: auto !important; visibility: hidden; white-space: nowrap; overflow: hidden; }
+
+/* Weekrooster afdrukken als kalender */
+@media print {
+  .pk { font-size: 6.5pt; }
+  .pk-kop, .pk-raster { display: grid; grid-template-columns: 22px repeat(5, 1fr) 22px 1fr; column-gap: 3px; }
+  .pk-kop b { font-family: "Exo 2", sans-serif; font-size: 9pt; text-align: center; padding: 2px 0 4px; }
+  .pk-raster { position: relative; }
+  .pk-uren { position: relative; }
+  .pk-uren span { position: absolute; right: 2px; transform: translateY(-50%); font-size: 6pt; color: #394346; }
+  .pk-kol { position: relative; border-left: .5pt solid #c9cecf; }
+  .pk-lijn { position: absolute; left: 0; right: 0; border-top: .5pt solid #dfe3e3; }
+  .pk-les { position: absolute; overflow: hidden; border-radius: 3px; padding: 1px 2px 1px 4px; line-height: 1.15; box-sizing: border-box; }
+  .pk-les b { font-weight: 700; }
+  .pk-les .pk-sub { display: block; color: #394346; }
+  .pk-indiv { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 4px, transparent 4px 8px); }
+  .pk-legende { margin-top: 6px; font-size: 7.5pt; color: #394346; }
+  .pk-stip { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }
+}
+.beheer .merk { flex-wrap: nowrap; }
+.terugknop { height: 38px; box-sizing: border-box; }

@@ -44,7 +44,7 @@
     const lkrs = [...new Set([...(j.leerkrachten || []).map((x) => x.naam), ...j.lessen.map((l) => l.lkr)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const n = actieveFilters();
     return `<section class="filterpaneel" aria-label="Filters">
-      <div class="filterrij"><span class="filterkop" id="fk-dom">Domein</span><div class="chips" role="group" aria-labelledby="fk-dom">${Object.entries(j.domeinen).map(([id, d]) => chip("domein", id, `<i class="stip ${KLEUR[id]}"></i>${esc(d.naam)}`, f.domeinen.includes(id))).join("")}</div></div>
+      <div class="filterrij"><span class="filterkop" id="fk-dom">Domein</span><div class="chips" role="group" aria-labelledby="fk-dom">${Object.entries(j.domeinen).map(([id, d]) => chip("domein", id, esc(d.naam), f.domeinen.includes(id))).join("")}</div></div>
       <div class="filterrij"><span class="filterkop" id="fk-lj">Graad + leerjaar</span><div class="chips" role="group" aria-labelledby="fk-lj">${graden.map((g) => {
         const inG = ljn.filter((x) => graadVan(x) === g);
         const alle = inG.every((x) => f.leerjaren.includes(x));
@@ -162,11 +162,38 @@
       </div>`;
     bindFilters(el, j);
     $("#w-nieuw").onclick = () => nieuweLes({});
-    $("#w-print").onclick = () => BH.afdrukken("Weekrooster", printLijst(lessen, j));
+    $("#w-print").onclick = () => BH.afdrukken("Weekrooster", printKalender(lessen, j));
     const kal = $("#b-kalender"), koppen = $("#b-daghoofden");
     kal.onscroll = () => { koppen.scrollLeft = kal.scrollLeft; B.kalScroll = { x: kal.scrollLeft, y: kal.scrollTop }; };
     if (B.kalScroll) { kal.scrollLeft = B.kalScroll.x; kal.scrollTop = B.kalScroll.y; koppen.scrollLeft = kal.scrollLeft; }
     bindSlepen(kal, j);
+  }
+
+  // Afdrukken als kalender (A4 liggend): dagen naast elkaar, lessen als blokken op hun uur
+  function printKalender(lessen, j) {
+    const { w, z } = tijdas(lessen);
+    const H = 600; // hoogte van de kalender in px op papier
+    const kol = (d, as) => {
+      const PXp = H / (as.max - as.min);
+      const { items } = banen(lessen.filter((l) => l.dag === d));
+      const blokken = items.map((x) => {
+        const l = x.l, br = 100 / x.n;
+        const wat = l.soort === "individueel" ? (l.instrument || l.vak) : l.vak;
+        return `<div class="pk-les ${KLEUR[l.domein] || "k-blauw"} ${l.soort === "individueel" ? "pk-indiv" : ""}" style="top:${(x.v - as.min) * PXp}px;height:${Math.max((x.t - x.v) * PXp - 1, 10)}px;left:calc(${br * x.baan}% + 1px);width:calc(${br}% - 2px)">
+          <b>${esc(wat || "?")}</b> <span>${esc(l.van)}–${esc(l.tot)}</span>${l.groep ? ` <span>gr. ${esc(l.groep)}</span>` : ""}
+          <span class="pk-sub">${esc((l.leerjaren || []).join(", "))}${l.lkr ? " · " + esc(l.lkr) : ""} · ${esc(RW.locNaam(j, l.loc))}</span></div>`;
+      }).join("");
+      let lijnen = ""; for (let m = as.min; m <= as.max; m += 60) lijnen += `<div class="pk-lijn" style="top:${(m - as.min) * PXp}px"></div>`;
+      return `<div class="pk-kol">${lijnen}${blokken}</div>`;
+    };
+    const uren = (as) => { const PXp = H / (as.max - as.min); let u = ""; for (let m = as.min; m <= as.max; m += 60) u += `<span style="top:${(m - as.min) * PXp}px">${m / 60} u</span>`; return `<div class="pk-uren">${u}</div>`; };
+    const dagen = RW.DAGEN.filter((d) => d !== "za");
+    return `<p class="afdrukfilter">Filter: ${esc(filterSamenvatting(j))} · ${lessen.length} lessen</p>
+      <div class="pk">
+        <div class="pk-kop"><span></span>${dagen.map((d) => `<b>${RW.DAGNAAM[d]}</b>`).join("")}<span></span><b>${RW.DAGNAAM.za}</b></div>
+        <div class="pk-raster" style="height:${H}px">${uren(w)}${dagen.map((d) => kol(d, w)).join("")}${uren(z)}${kol("za", z)}</div>
+      </div>
+      <p class="pk-legende"><span class="pk-stip k-blauw"></span> Muziek <span class="pk-stip k-roze"></span> Dans <span class="pk-stip k-paars"></span> Woord · gestreept = individuele les (periode waarin de leerkracht lesgeeft)</p>`;
   }
 
   function printLijst(lessen, j) {

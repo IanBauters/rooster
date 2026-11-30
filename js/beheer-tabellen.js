@@ -240,7 +240,30 @@
   function leerkrachten(el) {
     const j = J();
     if (!j.leerkrachten) j.leerkrachten = [];
-    const lijst = [...j.leerkrachten].sort((a, b) => a.naam.localeCompare(b.naam, "nl", { numeric: true }));
+    const alle = [...j.leerkrachten].sort((a, b) => a.naam.localeCompare(b.naam, "nl", { numeric: true }));
+    // Zoeken en filters
+    const F = B.lkFilter = B.lkFilter || { zoek: "", domeinen: [], vestigingen: [], lessen: "" };
+    const vestigingen = [...new Set(alle.flatMap((t) => t.vestigingen || []))].sort((a, b) => a.localeCompare(b));
+    const zoekNorm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const lijst = alle.filter((t) => {
+      if (F.zoek) { const q = zoekNorm(F.zoek); if (![t.naam, ...(t.vakken || [])].some((x) => zoekNorm(x).includes(q))) return false; }
+      if (F.domeinen.length && !(t.domeinen || []).some((d) => F.domeinen.includes(d))) return false;
+      if (F.vestigingen.length && !(t.vestigingen || []).some((v) => F.vestigingen.includes(v))) return false;
+      const n = j.lessen.filter((l) => l.lkr === t.naam).length;
+      if (F.lessen === "met" && !n) return false;
+      if (F.lessen === "zonder" && n) return false;
+      return true;
+    });
+    const nF = (F.zoek ? 1 : 0) + F.domeinen.length + F.vestigingen.length + (F.lessen ? 1 : 0);
+    const chip = (soort, w, tekst, aan) => `<button type="button" class="chip ${aan ? "aan" : ""}" aria-pressed="${aan}" data-lkf="${soort}" data-waarde="${esc(w)}" data-f="lkf-${soort}-${esc(w)}">${tekst}</button>`;
+    const filterbalk = alle.length ? `<section class="filterpaneel" aria-label="Zoeken en filters">
+        <div class="filterrij"><label class="filterkop" for="lk-zoek">Zoeken</label><input id="lk-zoek" class="zoekveld" type="search" value="${esc(F.zoek)}" placeholder="naam of vak, bv. cello" data-f="lk-zoek">
+          ${nF ? `<button type="button" class="tekstknop" id="lk-wis" data-f="lk-wis">${ic("kruis")} Filters wissen (${nF})</button>` : ""}</div>
+        <div class="filterrij"><span class="filterkop" id="lkf-d">Domein</span><div class="chips" role="group" aria-labelledby="lkf-d">${Object.entries(j.domeinen).map(([d, x]) => chip("domein", d, esc(x.naam), F.domeinen.includes(d))).join("")}</div>
+          <span class="filterkop" id="lkf-l">Lessen</span><div class="chips" role="group" aria-labelledby="lkf-l">${chip("lessen", "met", "Met lessen", F.lessen === "met")}${chip("lessen", "zonder", "Nog geen lessen", F.lessen === "zonder")}</div></div>
+        ${vestigingen.length ? `<div class="filterrij"><span class="filterkop" id="lkf-v">Vestiging</span><div class="chips" role="group" aria-labelledby="lkf-v">${vestigingen.map((v) => chip("vestiging", v, esc(v), F.vestigingen.includes(v))).join("")}</div></div>` : ""}
+      </section>
+      <p class="resultaat" aria-live="polite"><b>${lijst.length}</b> van ${alle.length} leerkrachten</p>` : "";
     const lessenVan = (n) => j.lessen.filter((l) => l.lkr && l.lkr === n);
     const uren = (ls) => ls.reduce((s, l) => s + Math.max(0, (RW.toMin(l.tot) - RW.toMin(l.van)) || 0), 0);
     const fmtUren = (m) => (m / 60).toLocaleString("nl-BE", { maximumFractionDigits: 2 }) + " u";
@@ -248,6 +271,7 @@
     const sugg = [...new Set([...j.leerplan.graden.flatMap((g) => g.richtingen.flatMap((r) => r.onderdelen.flatMap((o) => o.vakken))), ...j.lessen.map((l) => l.instrument), ...j.lessen.map((l) => l.vak)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     el.innerHTML = `<header class="bkop"><div><h2>Leerkrachten</h2><p>Wie lesgeeft en wat. Bij een les stelt het bewerkpaneel dan eerst de leerkrachten voor die dat vak of instrument geven.</p></div>
       <div class="acties"><button type="button" id="lk-dko3" class="donker" data-f="lk-dko3">${ic("upload")} Importeren uit DKO3</button><button type="button" id="lk-nieuw" data-f="lk-nieuw">${ic("plus")} Leerkracht toevoegen</button>${onbekend.length ? `<button type="button" id="lk-uitlessen" data-f="lk-uitlessen">${ic("download")} ${onbekend.length} uit de lessen overnemen</button>` : ""}<button type="button" id="lk-print" data-f="lk-print">${ic("print")} Afdrukken / PDF</button></div></header>
+      ${filterbalk}
       ${lijst.length ? `<div class="tabelwrap"><table class="data lktabel"><caption class="sr">Leerkrachten</caption>
         <colgroup><col class="kol-naam"><col class="kol-dom"><col class="kol-vak"><col class="kol-info"><col class="kol-act"></colgroup>
         <thead><tr><th scope="col">Naam</th><th scope="col">Domeinen</th><th scope="col">Geeft les in (met komma's)</th><th scope="col">Lessen</th><th scope="col"><span class="sr">Acties</span></th></tr></thead>
@@ -259,8 +283,18 @@
           <td class="midden rijacties"><button type="button" class="ikoon" data-lkweek="${esc(t.naam)}" data-f="lkw-${t.id}" title="Weekrooster van ${esc(t.naam)}">${ic("kalender")}<span class="sr">Weekrooster van ${esc(t.naam)}</span></button><button type="button" class="ikoon" data-lkweg="${t.id}" data-f="lkx-${t.id}" title="Verwijderen">${ic("vuilbak")}<span class="sr">${esc(t.naam)} verwijderen</span></button></td>
         </tr>`; }).join("")}</tbody></table></div>
         <p class="uitleg">Lessen en uren tellen het hele blok, ook bij individuele lessen.</p>`
+      : alle.length ? `<div class="leegstaat">${ic("persoon", "groot")}<div><b>Geen leerkrachten met deze filters</b><p>Wis een paar filters.</p></div></div>`
       : `<div class="leegstaat">${ic("persoon", "groot")}<div><b>Nog geen leerkrachten</b><p>Voeg leerkrachten toe${onbekend.length ? `, of neem de ${onbekend.length} namen over die al in de lessen staan` : ""}.</p></div></div>`}`;
     $("#lk-dko3").onclick = () => dko3Dialoog();
+    const zk = $("#lk-zoek", el);
+    if (zk) { let tm; zk.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { F.zoek = zk.value.trim(); BH.render(); }, 200); }; }
+    const wis = $("#lk-wis", el); if (wis) wis.onclick = () => { Object.assign(F, { zoek: "", domeinen: [], vestigingen: [], lessen: "" }); BH.render(); };
+    $$("[data-lkf]", el).forEach((b2) => (b2.onclick = () => {
+      const w = b2.dataset.waarde, lijstF = b2.dataset.lkf === "domein" ? F.domeinen : b2.dataset.lkf === "vestiging" ? F.vestigingen : null;
+      if (lijstF) { const i = lijstF.indexOf(w); if (i >= 0) lijstF.splice(i, 1); else lijstF.push(w); }
+      else F.lessen = F.lessen === w ? "" : w;
+      BH.render();
+    }));
     $("#lk-nieuw").onclick = () => { const t = { id: RW.uid(), naam: "Nieuwe leerkracht", email: "", domeinen: [], vakken: [] }; wijzig("leerkracht toegevoegd", (jj) => { (jj.leerkrachten = jj.leerkrachten || []).push(t); }); const v = document.querySelector(`[data-f="lk-${t.id}-naam"]`); if (v) { v.focus(); v.select(); } };
     const ul = $("#lk-uitlessen");
     if (ul) ul.onclick = () => wijzig(`${onbekend.length} leerkrachten overgenomen`, (jj) => {

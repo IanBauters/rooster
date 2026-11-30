@@ -188,7 +188,7 @@
       ${namen.length ? `<ul class="jarenlijst">${namen.map((n) => { const j = s.jaren[n]; const p = s.gepubliceerd === n; return `<li class="${n === B.jaar ? "huidig" : ""}">
         <div class="jaarinfo"><b>${esc(n)}</b><span class="statuslabel s-${j.status}">${BH.STATUS[j.status]}</span><span class="zacht">${j.lessen.length} ${j.lessen.length === 1 ? "les" : "lessen"}${p && s.gepubliceerdOp ? " · gepubliceerd op " + new Date(s.gepubliceerdOp).toLocaleDateString("nl-BE") : ""}</span></div>
         <div class="acties">
-          ${n !== B.jaar ? `<button type="button" data-sjopen="${n}" data-f="sjo-${n}">Bewerken</button>` : `<span class="zacht">Je werkt hieraan</span>`}
+          ${n !== B.jaar ? `<button type="button" data-sjopen="${n}" data-f="sjo-${n}">Bewerken</button>` : `<span class="zacht">${ic("vink")} Je werkt hieraan</span>`}
           <button type="button" data-sjvb="${n}" data-f="sjv-${n}">${ic("oog")} Voorbeeld</button>
           <button type="button" data-sjdl="${n}" data-f="sjd-${n}">${ic("download")} Download</button>
           ${!p ? `<button type="button" class="donker" data-sjpub="${n}" data-f="sjp-${n}" ${B.modus === "server" && B.ik?.rol !== "beheerder" ? "disabled title='Enkel beheerders kunnen publiceren'" : ""}>${ic("raket")} Publiceren…</button>` : ""}

@@ -1,5 +1,6 @@
 /* Wat er veranderde, nieuwste eerst. Wordt bij elke nieuwe versie bijgewerkt. */
-window.RW_WIJZIGINGEN = [{"t":"2026-11-30T15:31:05+01:00","s":"Voorstellen: kies je zelf iets dat overeenkomt met een voorstel, dan wordt dat voorstel aangeduid in plaats van een extra kaart 'Eigen keuze'"},
+window.RW_WIJZIGINGEN = [{"t":"2026-12-03T09:36:22+01:00","s":"Overzicht: één lesblok voor meerdere instrumenten of voor jongeren én volwassenen telt niet meer als dubbele boeking; een groepsles binnen een lesblok is 'na te kijken'"},
+{"t":"2026-11-30T15:31:05+01:00","s":"Voorstellen: kies je zelf iets dat overeenkomt met een voorstel, dan wordt dat voorstel aangeduid in plaats van een extra kaart 'Eigen keuze'"},
 {"t":"2026-11-30T15:24:24+01:00","s":"Knop 'Naar agenda' weg: een voorstel is nog geen definitief rooster"},
 {"t":"2026-11-30T15:23:58+01:00","s":"Voorstellen heten gewoon Voorstel 1, 2, 3 (geen 'Beste keuze' meer)"},
 {"t":"2026-11-30T15:22:33+01:00","s":"Filters: meer ruimte tussen de pillen; leerkracht en zoeken op een eigen rij, netjes in lijn"},

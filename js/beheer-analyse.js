@@ -35,7 +35,14 @@
       for (let i = 0; i < ls.length; i++) for (let k = i + 1; k < ls.length; k++) {
         const a = ls[i], c = ls[k];
         const ta = RW.toMin(a.tot), vc = RW.toMin(c.van);
-        if (vc < ta) { if (!(a.reeks && a.reeks === c.reeks)) p.push({ ernst: "fout", groep: "Leerkrachten", tekst: `${a.lkr} staat tegelijk in ${naam(a)} en ${naam(c)}`, lessen: [a.id, c.id] }); }
+        // Eén lesmoment voor meerdere instrumenten of voor jongeren én volwassenen is geen dubbele boeking
+        const zelfdeMoment = a.loc === c.loc && a.van === c.van && a.tot === c.tot && ((a.soort === "individueel" && c.soort === "individueel") || (a.vak === c.vak && RW.doelgroepVan(a) !== RW.doelgroepVan(c)));
+        // Een groepsles binnen het aanwezigheidsblok van een individuele les, op dezelfde plek: nakijken, geen fout
+        const inBlok = a.loc === c.loc && (a.soort === "individueel") !== (c.soort === "individueel");
+        if (vc < ta && !zelfdeMoment && !(a.reeks && a.reeks === c.reeks)) {
+          if (inBlok) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${a.lkr}: ${naam(a.soort === "individueel" ? c : a)} valt binnen het blok voor ${naam(a.soort === "individueel" ? a : c)}; er blijft minder tijd over voor individuele lessen`, lessen: [a.id, c.id] });
+          else p.push({ ernst: "fout", groep: "Leerkrachten", tekst: `${a.lkr} staat tegelijk in ${naam(a)} en ${naam(c)}`, lessen: [a.id, c.id] });
+        }
         else if (k === i + 1 && a.loc !== c.loc && vc - ta < RW.reis(j, a.loc, c.loc, a.dag, ta)) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${a.lkr}: maar ${vc - ta} min tussen ${RW.locNaam(j, a.loc)} en ${RW.locNaam(j, c.loc)} (reistijd ±${RW.reis(j, a.loc, c.loc, a.dag, ta)} min)`, lessen: [a.id, c.id] });
       }
     }

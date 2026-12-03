@@ -25,7 +25,7 @@
     volwassenen: { ma: ["17:30", "22:00"], di: ["17:30", "22:00"], wo: ["17:30", "22:00"], do: ["17:30", "22:00"], vr: ["17:30", "22:00"], za: ["08:30", "17:00"] }
   };
   const standaardBeschikbaar = (d) => Object.fromEntries(Object.entries(BESCHIKBAAR[d]).map(([k, [van, tot]]) => [k, { aan: true, van, tot }]));
-  const S = { doelgroep: "jongeren", domeinen: [], combi: false, d: {}, locaties: J ? Object.keys(J.locaties) : [], voorkeurLoc: "", beschikbaar: standaardBeschikbaar("jongeren"), marge: 0, keuzes: {}, gekozen: 0 };
+  const S = { doelgroep: "jongeren", domeinen: [], combi: false, combi2: false, d: {}, locaties: J ? Object.keys(J.locaties) : [], voorkeurLoc: "", beschikbaar: standaardBeschikbaar("jongeren"), marge: 0, keuzes: {}, gekozen: 0 };
   const U = { handDagen: false, handLocs: false, stap: 0, bezocht: new Set([0]), weergave: window.matchMedia("(max-width: 760px)").matches ? "lijst" : "week", eigen: false, pop: null };
   let laatsteVoorstellen = [];
 
@@ -95,7 +95,7 @@
 
   // ---------- bewaren in de link ----------
   function bewaar() {
-    const o = { g: S.doelgroep, dm: S.domeinen, cb: S.combi ? 1 : 0, hd: U.handDagen ? 1 : 0, hl: U.handLocs ? 1 : 0, d: S.d, loc: S.locaties, v: S.voorkeurLoc, b: S.beschikbaar, m: S.marge, c: S.keuzes, taal };
+    const o = { g: S.doelgroep, dm: S.domeinen, cb: S.combi ? 1 : 0, cb2: S.combi2 ? 1 : 0, hd: U.handDagen ? 1 : 0, hl: U.handLocs ? 1 : 0, d: S.d, loc: S.locaties, v: S.voorkeurLoc, b: S.beschikbaar, m: S.marge, c: S.keuzes, taal };
     try { history.replaceState(null, "", location.search + "#" + encodeURIComponent(JSON.stringify(o))); } catch (e) { /* file:// */ }
   }
   function laad() {
@@ -103,8 +103,8 @@
     try {
       const o = JSON.parse(decodeURIComponent(location.hash.slice(1)));
       if (!o.dm) return false;
-      Object.assign(S, { doelgroep: o.g || "jongeren", domeinen: (o.dm || []).filter((d) => J.domeinen[d]).slice(0, 2), d: o.d || {}, locaties: (o.loc || S.locaties).filter((l) => J.locaties[l]), voorkeurLoc: o.v || "", beschikbaar: o.b || S.beschikbaar, marge: o.m || 0, keuzes: o.c || {} });
-      S.combi = S.domeinen.length > 1 || !!o.cb;
+      Object.assign(S, { doelgroep: o.g || "jongeren", domeinen: (o.dm || []).filter((d) => J.domeinen[d]).slice(0, 3), d: o.d || {}, locaties: (o.loc || S.locaties).filter((l) => J.locaties[l]), voorkeurLoc: o.v || "", beschikbaar: o.b || S.beschikbaar, marge: o.m || 0, keuzes: o.c || {} });
+      S.combi = S.domeinen.length > 1 || !!o.cb; S.combi2 = S.domeinen.length > 2 || !!o.cb2;
       // Zonder de vlaggen (oudere link) gaan we ervan uit dat dagen en locaties bewust gekozen zijn
       U.handDagen = o.hd === undefined ? true : !!o.hd; U.handLocs = o.hl === undefined ? true : !!o.hl;
       if (o.taal && window.TALEN_ACTIEF.includes(o.taal)) taal = o.taal;
@@ -152,8 +152,9 @@
     const keuzes = S.domeinen.map((d) => { const { k, r, g } = keuzeVan(d); return [g && g.richtingen.length > 1 ? r.naam : "", k.instrument].filter(Boolean).join(" "); }).filter(Boolean).join(" · ");
     return [
       { id: "wie", titel: t("stap_wie"), sam: S.doelgroep === "jongeren" ? t("jongeren") : t("volwassenen"), klaar: true },
-      { id: "domein", titel: t("stap_domein", "Wat wil je volgen?"), sam: S.domeinen[0] ? J.domeinen[S.domeinen[0]].naam + (S.combi ? " + " + (S.domeinen[1] ? J.domeinen[S.domeinen[1]].naam : t("combinatie", "combinatie")) : "") : t("kies_domein", "Kies muziek, woord of dans"), klaar: S.domeinen.length > 0, nodig: !S.domeinen.length },
+      { id: "domein", titel: t("stap_domein", "Wat wil je volgen?"), sam: S.domeinen[0] ? S.domeinen.map((d) => J.domeinen[d].naam).join(" + ") + (S.combi && S.domeinen.length < 2 ? " + " + t("combinatie", "combinatie") : "") : t("kies_domein", "Kies muziek, woord of dans"), klaar: S.domeinen.length > 0, nodig: !S.domeinen.length },
       ...(S.combi ? [{ id: "domein2", nr: "2b", titel: t("stap_domein2", "Wat wil je erbij volgen?"), sam: S.domeinen[1] ? J.domeinen[S.domeinen[1]].naam : t("kies_tweede", "Kies een tweede domein"), klaar: S.domeinen.length > 1, nodig: S.domeinen.length < 2 }] : []),
+      ...(S.combi && S.combi2 ? [{ id: "domein3", nr: "2c", titel: t("stap_domein3", "En nog een derde domein?"), sam: S.domeinen[2] ? J.domeinen[S.domeinen[2]].naam : t("kies_derde", "Kies een derde domein"), klaar: S.domeinen.length > 2, nodig: S.domeinen.length < 3 }] : []),
       { id: "graad", titel: t("stap_graad"), sam: jaren || "—", klaar: S.domeinen.length > 0 },
       { id: "wat", titel: t("stap_wat"), sam: ontbreekt.length ? t("nog_instrument") : (keuzes || t("alles_vast", "Alles ligt vast")), klaar: S.domeinen.length > 0 && !ontbreekt.length, nodig: ontbreekt.length > 0 },
       { id: "wanneer", titel: t("stap_wanneer"), sam: dagenAan || "—", klaar: true },
@@ -176,7 +177,12 @@
     }
     if (id === "domein2") {
       const rest = domeinenVoorDoelgroep().filter((d) => d !== S.domeinen[0]);
-      return `<p class="uitleg boven">${t("domein2_uitleg", "We zoeken een week waarin beide domeinen passen.")}</p>` + tegels("domein2", rest.map((d) => [d, J.domeinen[d].naam, ic(d)]), S.domeinen[1] || "", { groot: true });
+      const nogEen = rest.length > 1 ? `<div class="tegels enkel"><label class="tegel ${S.combi2 ? "aan" : ""}"><input type="checkbox" name="combi2" ${S.combi2 ? "checked" : ""}>${ic("combi")}<span>${t("combinatie_tegel", "Combinatie")}</span></label></div>` : "";
+      return `<p class="uitleg boven">${t("domein2_uitleg2", "We zoeken een week waarin alles past. Wil je er nog een derde domein bij? Kies dan ook Combinatie.")}</p>` + tegels("domein2", rest.map((d) => [d, J.domeinen[d].naam, ic(d)]), S.domeinen[1] || "", { groot: true }) + nogEen;
+    }
+    if (id === "domein3") {
+      const rest = domeinenVoorDoelgroep().filter((d) => d !== S.domeinen[0] && d !== S.domeinen[1]);
+      return `<p class="uitleg boven">${t("domein3_uitleg", "We zoeken een week waarin alle drie de domeinen passen.")}</p>` + tegels("domein3", rest.map((d) => [d, J.domeinen[d].naam, ic(d)]), S.domeinen[2] || "", { groot: true });
     }
     if (!S.domeinen.length) return `<p class="uitleg boven">${t("eerst_domein", "Kies eerst wat je wil volgen.")}</p>`;
     if (id === "graad") return S.domeinen.map((dom) => {
@@ -236,7 +242,16 @@
     if (a.classList.contains("volgende")) return ".volgende";
     return null;
   }
-  // Stapnummers: de extra stap bij een combinatie heet 2b, de rest telt gewoon door
+  // Combinatie: hoogstens zoveel domeinen als er gekozen zijn; blijft er maar één over, dan kiezen we die meteen
+  function schikDomeinen() {
+    const alle = domeinenVoorDoelgroep();
+    let d = [...new Set(S.domeinen)].filter((x) => alle.includes(x));
+    const max = S.combi ? (S.combi2 ? 3 : 2) : 1;
+    d = d.slice(0, max);
+    if (d[0] && d.length < max) { const rest = alle.filter((x) => !d.includes(x)); if (rest.length === 1 && (max - d.length === 1)) d.push(rest[0]); }
+    S.domeinen = d;
+  }
+  // Stapnummers: de extra stappen bij een combinatie heten 2b en 2c, de rest telt gewoon door
   const stapNr = (st, i) => st[i].nr || String(st.slice(0, i + 1).filter((x) => !x.nr).length);
   const stapIndex = (id) => Math.max(0, stappen().findIndex((s) => s.id === id));
   function renderStappen() {
@@ -273,13 +288,11 @@
       const x = e.target, n = x.name || "";
       const dom = n.includes("-") ? n.slice(n.indexOf("-") + 1) : x.dataset.dom;
       if (n === "doelgroep") { S.doelgroep = x.value; S.beschikbaar = standaardBeschikbaar(S.doelgroep); S.d = {}; S.domeinen = S.domeinen.filter((d) => domeinenVoorDoelgroep().includes(d)); }
-      else if (n === "domein") { S.domeinen = [x.value, ...(S.combi && S.domeinen[1] && S.domeinen[1] !== x.value ? [S.domeinen[1]] : [])]; }
-      else if (n === "combi") {
-        S.combi = x.checked;
-        if (!S.combi) S.domeinen = S.domeinen.slice(0, 1);
-        else { const rest = domeinenVoorDoelgroep().filter((d) => d !== S.domeinen[0]); if (rest.length === 1 && S.domeinen[0]) S.domeinen = [S.domeinen[0], rest[0]]; }
-      }
-      else if (n === "domein2") S.domeinen = [S.domeinen[0], x.value].filter(Boolean);
+      else if (n === "domein") S.domeinen = [x.value, ...S.domeinen.slice(1).filter((d) => d !== x.value)];
+      else if (n === "combi") { S.combi = x.checked; if (!S.combi) S.combi2 = false; }
+      else if (n === "domein2") S.domeinen = [S.domeinen[0], x.value, ...S.domeinen.slice(2).filter((d) => d !== x.value)].filter(Boolean);
+      else if (n === "combi2") S.combi2 = x.checked;
+      else if (n === "domein3") S.domeinen = [S.domeinen[0], S.domeinen[1], x.value].filter(Boolean);
       else if (n.startsWith("graad-")) { S.d[dom] = { graad: x.value }; }
       else if (n.startsWith("lj-")) S.d[dom].lj = x.value;
       else if (n.startsWith("richting-")) { S.d[dom].richting = x.value; S.d[dom].instrument = ""; S.d[dom].lkr = ""; }
@@ -293,7 +306,8 @@
       else if (x.classList.contains("bvan")) { if (x.value) S.beschikbaar[x.dataset.dag].van = x.value; }
       else if (x.classList.contains("btot")) { if (x.value) S.beschikbaar[x.dataset.dag].tot = x.value; }
       if (n === "doelgroep") { U.handDagen = false; }
-      if (["doelgroep", "domein", "combi", "domein2"].includes(n) || /^(graad|lj|richting|instrument|opt)-/.test(n)) pasStandaardToe();
+      if (["domein", "combi", "domein2", "combi2", "domein3"].includes(n)) schikDomeinen();
+      if (["doelgroep", "domein", "combi", "domein2", "combi2", "domein3"].includes(n) || /^(graad|lj|richting|instrument|opt)-/.test(n)) pasStandaardToe();
       S.keuzes = {}; U.eigen = false; S.gekozen = 0;
       renderStappen(); renderHoofd(true);
     });
@@ -359,6 +373,7 @@
     let titel = t("leeg_titel"), tekst = t("leeg_tekst"), stap = stapIndex("domein");
     if (!S.domeinen.length) { titel = t("leeg_domein_titel", "Wat wil je volgen?"); tekst = t("leeg_domein_tekst", "Kies muziek, woord, dans of een combinatie. Je rooster verschijnt hier meteen."); stap = stapIndex("domein"); }
     else if (S.combi && S.domeinen.length < 2) { titel = t("stap_domein2", "Wat wil je erbij volgen?"); tekst = t("leeg_domein2_tekst", "Kies het tweede domein van je combinatie."); stap = stapIndex("domein2"); }
+    else if (S.combi2 && S.domeinen.length < 3) { titel = t("stap_domein3", "En nog een derde domein?"); tekst = t("leeg_domein3_tekst", "Kies het derde domein van je combinatie."); stap = stapIndex("domein3"); }
     else if (ontbrekendInstrument().length) { titel = t("leeg_instrument_titel"); tekst = t("leeg_instrument_tekst"); stap = stapIndex("wat"); }
     else if (!S.locaties.length) { titel = t("leeg_locatie_titel"); tekst = t("leeg_locatie_tekst"); stap = stapIndex("waar"); }
     else if (klaarVoorPlanning() && !laatsteVoorstellen.length) {

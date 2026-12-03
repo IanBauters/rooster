@@ -18,10 +18,11 @@
   --inkt: var(--kortrijk-donkergrijs);
   --grijs: #5b6466;
   /* Lesvlakken: 25%-gradaties van secundaire kleuren, lijn in 100% */
-  --paars: #e5cdde; --paars-d: #963678;
+  /* Domeinkleuren zoals in de lesroosters van het conservatorium: muziek blauw, dans groen, woord geel (klassenamen bleven) */
+  --paars: #f8e2b0; --paars-d: #b26a00;
   --blauw: #bfd9eb; --blauw-d: #0065b0;
   --geel: #fcefd0; --geel-d: #b98a12;
-  --roze: #f9cddb; --roze-d: #e8366f;
+  --roze: #c6e8cd; --roze-d: #23843f;
   --groen: #bfe6d3; --groen-d: #009a4e;
   --rood: #f8c1c4; --rood-d: #b3050f;
   --r-groot: 24px;

@@ -196,9 +196,9 @@
   // Welke groepslessen horen samen? Dezelfde reeks, of anders: hetzelfde vak, dezelfde groep (A, B ...) en dezelfde locatie.
   // Zo is MCV groep A op maandag én donderdag vanzelf één keuze; Reeks is enkel nodig voor uitzonderingen.
   function reeksSleutel(l) {
-    const basis = [l.domein, doelgroepVan(l), l.vak].join("|");
-    if (l.reeks) return "r:" + basis + "|" + l.reeks;
-    if (l.groep) return "g:" + basis + "|" + l.groep + "|" + l.loc;
+    // Een zelf gekozen reeks mag verschillende vakken samenbrengen (bv. Dramastudio + Woordstudio)
+    if (l.reeks) return "r:" + [l.domein, doelgroepVan(l), l.reeks].join("|");
+    if (l.groep) return "g:" + [l.domein, doelgroepVan(l), l.vak, l.groep, l.loc].join("|");
     return "l:" + l.id;
   }
   function opties(J, onderdeel, ctx) {

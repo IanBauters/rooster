@@ -39,7 +39,7 @@
         const zelfdeMoment = a.loc === c.loc && a.van === c.van && a.tot === c.tot && ((a.soort === "individueel" && c.soort === "individueel") || (a.vak === c.vak && RW.doelgroepVan(a) !== RW.doelgroepVan(c)));
         // Een groepsles binnen het aanwezigheidsblok van een individuele les, op dezelfde plek: nakijken, geen fout
         const inBlok = a.loc === c.loc && (a.soort === "individueel") !== (c.soort === "individueel");
-        if (vc < ta && !zelfdeMoment && !(a.reeks && a.reeks === c.reeks)) {
+        if (vc < ta && !zelfdeMoment && !(a.soort === "groep" && RW.reeksSleutel(a) === RW.reeksSleutel(c) && !RW.reeksSleutel(a).startsWith("l:"))) {
           if (inBlok) p.push({ ernst: "let", groep: "Leerkrachten", tekst: `${a.lkr}: ${naam(a.soort === "individueel" ? c : a)} valt binnen het blok voor ${naam(a.soort === "individueel" ? a : c)}; er blijft minder tijd over voor individuele lessen`, lessen: [a.id, c.id] });
           else p.push({ ernst: "fout", groep: "Leerkrachten", tekst: `${a.lkr} staat tegelijk in ${naam(a)} en ${naam(c)}`, lessen: [a.id, c.id] });
         }

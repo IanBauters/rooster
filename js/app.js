@@ -25,8 +25,8 @@
     volwassenen: { ma: ["17:30", "22:00"], di: ["17:30", "22:00"], wo: ["17:30", "22:00"], do: ["17:30", "22:00"], vr: ["17:30", "22:00"], za: ["08:30", "17:00"] }
   };
   const standaardBeschikbaar = (d) => Object.fromEntries(Object.entries(BESCHIKBAAR[d]).map(([k, [van, tot]]) => [k, { aan: true, van, tot }]));
-  const S = { doelgroep: "jongeren", domeinen: [], d: {}, locaties: J ? Object.keys(J.locaties) : [], voorkeurLoc: "", beschikbaar: standaardBeschikbaar("jongeren"), marge: 0, keuzes: {}, gekozen: 0 };
-  const U = { stap: 0, bezocht: new Set([0]), weergave: window.matchMedia("(max-width: 760px)").matches ? "lijst" : "week", eigen: false, pop: null };
+  const S = { doelgroep: "jongeren", domeinen: [], combi: false, d: {}, locaties: J ? Object.keys(J.locaties) : [], voorkeurLoc: "", beschikbaar: standaardBeschikbaar("jongeren"), marge: 0, keuzes: {}, gekozen: 0 };
+  const U = { handDagen: false, handLocs: false, stap: 0, bezocht: new Set([0]), weergave: window.matchMedia("(max-width: 760px)").matches ? "lijst" : "week", eigen: false, pop: null };
   let laatsteVoorstellen = [];
 
   // ---------- leerplan per domein ----------
@@ -68,6 +68,16 @@
   const klaarVoorPlanning = () => S.domeinen.length && !ontbrekendInstrument().length && S.locaties.length;
   const planCtx = () => ({ beschikbaar: S.beschikbaar, marge: S.marge, voorkeurLoc: S.voorkeurLoc });
 
+  // Op welke dagen en locaties is er les voor wat je kiest? Die staan standaard aan, de rest uit,
+  // tot je zelf iets aanpast bij "Wanneer" of "Waar".
+  function pasStandaardToe() {
+    const dagen = new Set(), locs = new Set();
+    for (const od of onderdelen()) for (const x of RW.opties(J, od.o, { ...od.ctx, locaties: null }))
+      for (const s of x.sessies) { dagen.add(s.dag); locs.add(s.loc); }
+    if (!U.handDagen) for (const d of DAGEN) S.beschikbaar[d].aan = dagen.size ? dagen.has(d) : true;
+    if (!U.handLocs) { S.locaties = locs.size ? Object.keys(J.locaties).filter((l) => locs.has(l)) : Object.keys(J.locaties); if (!S.locaties.includes(S.voorkeurLoc)) S.voorkeurLoc = ""; }
+  }
+
   function gekozenOpties() {
     const uit = [];
     for (const od of onderdelen()) {
@@ -85,7 +95,7 @@
 
   // ---------- bewaren in de link ----------
   function bewaar() {
-    const o = { g: S.doelgroep, dm: S.domeinen, d: S.d, loc: S.locaties, v: S.voorkeurLoc, b: S.beschikbaar, m: S.marge, c: S.keuzes, taal };
+    const o = { g: S.doelgroep, dm: S.domeinen, cb: S.combi ? 1 : 0, hd: U.handDagen ? 1 : 0, hl: U.handLocs ? 1 : 0, d: S.d, loc: S.locaties, v: S.voorkeurLoc, b: S.beschikbaar, m: S.marge, c: S.keuzes, taal };
     try { history.replaceState(null, "", location.search + "#" + encodeURIComponent(JSON.stringify(o))); } catch (e) { /* file:// */ }
   }
   function laad() {
@@ -93,7 +103,10 @@
     try {
       const o = JSON.parse(decodeURIComponent(location.hash.slice(1)));
       if (!o.dm) return false;
-      Object.assign(S, { doelgroep: o.g || "jongeren", domeinen: (o.dm || []).filter((d) => J.domeinen[d]), d: o.d || {}, locaties: (o.loc || S.locaties).filter((l) => J.locaties[l]), voorkeurLoc: o.v || "", beschikbaar: o.b || S.beschikbaar, marge: o.m || 0, keuzes: o.c || {} });
+      Object.assign(S, { doelgroep: o.g || "jongeren", domeinen: (o.dm || []).filter((d) => J.domeinen[d]).slice(0, 2), d: o.d || {}, locaties: (o.loc || S.locaties).filter((l) => J.locaties[l]), voorkeurLoc: o.v || "", beschikbaar: o.b || S.beschikbaar, marge: o.m || 0, keuzes: o.c || {} });
+      S.combi = S.domeinen.length > 1 || !!o.cb;
+      // Zonder de vlaggen (oudere link) gaan we ervan uit dat dagen en locaties bewust gekozen zijn
+      U.handDagen = o.hd === undefined ? true : !!o.hd; U.handLocs = o.hl === undefined ? true : !!o.hl;
       if (o.taal && window.TALEN_ACTIEF.includes(o.taal)) taal = o.taal;
       return true;
     } catch (e) { return false; }
@@ -115,7 +128,8 @@
     volw: '<circle cx="9" cy="7" r="3.5"/><path d="M3 21v-2a6 6 0 0 1 12 0v2"/><circle cx="17.5" cy="8.5" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8v2"/>',
     muziek: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
     dans: '<circle cx="13" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M11 15l-1-5 4-2 3 3 3 1M10 10l-4 2"/>',
-    woord: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'
+    woord: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    combi: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'
   };
   const ic = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICOON[n] || ""}</svg>`;
   const KLEUR = { muziek: "blauw", dans: "roze", woord: "paars" };
@@ -133,13 +147,13 @@
   // ---------- stappen ----------
   function stappen() {
     const dagenAan = DAGEN.filter((d) => S.beschikbaar[d].aan).map((d) => t(d + "_k")).join(", ");
-    const domNamen = S.domeinen.map((d) => J.domeinen[d].naam).join(" + ");
     const jaren = S.domeinen.map((d) => { const { k, g } = keuzeVan(d); return g ? `${J.domeinen[d].naam} ${k.lj}` : ""; }).filter(Boolean).join(" · ");
     const ontbreekt = ontbrekendInstrument();
     const keuzes = S.domeinen.map((d) => { const { k, r, g } = keuzeVan(d); return [g && g.richtingen.length > 1 ? r.naam : "", k.instrument].filter(Boolean).join(" "); }).filter(Boolean).join(" · ");
     return [
       { id: "wie", titel: t("stap_wie"), sam: S.doelgroep === "jongeren" ? t("jongeren") : t("volwassenen"), klaar: true },
-      { id: "domein", titel: t("stap_domein", "Wat wil je volgen?"), sam: domNamen || t("kies_domein", "Kies muziek, woord of dans"), klaar: S.domeinen.length > 0, nodig: !S.domeinen.length },
+      { id: "domein", titel: t("stap_domein", "Wat wil je volgen?"), sam: S.domeinen[0] ? J.domeinen[S.domeinen[0]].naam + (S.combi ? " + " + (S.domeinen[1] ? J.domeinen[S.domeinen[1]].naam : t("combinatie", "combinatie")) : "") : t("kies_domein", "Kies muziek, woord of dans"), klaar: S.domeinen.length > 0, nodig: !S.domeinen.length },
+      ...(S.combi ? [{ id: "domein2", nr: "2b", titel: t("stap_domein2", "Wat wil je erbij volgen?"), sam: S.domeinen[1] ? J.domeinen[S.domeinen[1]].naam : t("kies_tweede", "Kies een tweede domein"), klaar: S.domeinen.length > 1, nodig: S.domeinen.length < 2 }] : []),
       { id: "graad", titel: t("stap_graad"), sam: jaren || "—", klaar: S.domeinen.length > 0 },
       { id: "wat", titel: t("stap_wat"), sam: ontbreekt.length ? t("nog_instrument") : (keuzes || t("alles_vast", "Alles ligt vast")), klaar: S.domeinen.length > 0 && !ontbreekt.length, nodig: ontbreekt.length > 0 },
       { id: "wanneer", titel: t("stap_wanneer"), sam: dagenAan || "—", klaar: true },
@@ -148,16 +162,21 @@
   }
   function tegels(name, items, waarde, opts = {}) {
     return `<div class="${opts.groot ? "tegels" : "pillen"}" role="${opts.multi ? "group" : "radiogroup"}"${opts.label ? ` aria-label="${esc(opts.label)}"` : ""}>` + items.map(([v, label, extra]) => {
-      const aan = opts.multi ? waarde.includes(v) : waarde === v;
-      return `<label class="${opts.groot ? "tegel" : "pil"} ${aan ? "aan" : ""}"><input type="${opts.multi ? "checkbox" : "radio"}" name="${name}" value="${esc(v)}" ${aan ? "checked" : ""}>${extra || ""}<span>${esc(label)}</span></label>`;
+      const aan = opts.multi ? waarde.includes(v) : waarde === v, uit = opts.uit && opts.uit.has(v);
+      return `<label class="${opts.groot ? "tegel" : "pil"} ${aan ? "aan" : ""} ${uit ? "volzet" : ""}"><input type="${opts.multi ? "checkbox" : "radio"}" name="${name}" value="${esc(v)}" ${aan ? "checked" : ""} ${uit ? "disabled" : ""}>${extra || ""}<span>${esc(label)}${uit ? `<em class="volzettekst">${bezetting("rood")} ${t("bez_rood", "Volzet")}</em>` : ""}</span></label>`;
     }).join("") + `</div>`;
   }
   function stapInhoud(id) {
     if (id === "wie") return tegels("doelgroep", [["jongeren", t("jongeren"), ic("kind")], ["volwassenen", t("volwassenen"), ic("volw")]], S.doelgroep, { groot: true });
     if (id === "domein") {
       const doms = domeinenVoorDoelgroep();
-      return `<p class="uitleg boven">${t("domein_uitleg", "Je mag er meer dan één kiezen. We zoeken dan een week waarin alles past.")}</p>` +
-        tegels("domein", doms.map((d) => [d, J.domeinen[d].naam, ic(d)]), S.domeinen, { groot: true, multi: true });
+      const combi = doms.length > 1 ? `<div class="tegels enkel"><label class="tegel ${S.combi ? "aan" : ""}"><input type="checkbox" name="combi" ${S.combi ? "checked" : ""}>${ic("combi")}<span>${t("combinatie_tegel", "Combinatie")}</span></label></div>` : "";
+      return `<p class="uitleg boven">${t("domein_uitleg2", "Kies wat je wil volgen. Wil je er een tweede domein bij? Kies dan ook Combinatie.")}</p>` +
+        tegels("domein", doms.map((d) => [d, J.domeinen[d].naam, ic(d)]), S.domeinen[0] || "", { groot: true }) + combi;
+    }
+    if (id === "domein2") {
+      const rest = domeinenVoorDoelgroep().filter((d) => d !== S.domeinen[0]);
+      return `<p class="uitleg boven">${t("domein2_uitleg", "We zoeken een week waarin beide domeinen passen.")}</p>` + tegels("domein2", rest.map((d) => [d, J.domeinen[d].naam, ic(d)]), S.domeinen[1] || "", { groot: true });
     }
     if (!S.domeinen.length) return `<p class="uitleg boven">${t("eerst_domein", "Kies eerst wat je wil volgen.")}</p>`;
     if (id === "graad") return S.domeinen.map((dom) => {
@@ -178,7 +197,10 @@
       if (opt.length) h += `<p class="veldlabel">${t("keuzevakken")}</p><div class="vinkjes">` + opt.map((o) => `<label class="vinkje"><input type="checkbox" name="opt-${dom}" value="${esc(o.id)}" ${k.opt.includes(o.id) ? "checked" : ""}><span class="box">${ic("vink")}</span><span>${esc(o.label)}</span></label>`).join("") + `</div>`;
       if (indiv) {
         const ins = RW.instrumentenVoor(J, indiv, { domein: dom, doelgroep: S.doelgroep, lj: k.lj, richting: r.id });
-        h += `<p class="veldlabel">${esc(indiv.label)}</p>` + (ins.length ? tegels("instrument-" + dom, ins.map((x) => [x, x]), k.instrument, { label: indiv.label }) : `<p class="uitleg">${t("geen_instrumenten", "Er zijn nog geen lessen voor dit leerjaar.")}</p>`);
+        // Een instrument waarvan alle lessen volzet zijn, blijft zichtbaar maar kan je niet kiezen
+        const ctxI = { domein: dom, doelgroep: S.doelgroep, lj: k.lj, richting: r.id };
+        const vol = new Set(ins.filter((x) => !RW.opties(J, indiv, { ...ctxI, instrument: x }).length));
+        h += `<p class="veldlabel">${esc(indiv.label)}</p>` + (ins.length ? tegels("instrument-" + dom, ins.map((x) => [x, x]), k.instrument, { label: indiv.label, uit: vol }) : `<p class="uitleg">${t("geen_instrumenten", "Er zijn nog geen lessen voor dit leerjaar.")}</p>`);
         if (k.instrument) {
           const lk = [...new Map(RW.opties(J, indiv, { domein: dom, doelgroep: S.doelgroep, lj: k.lj, richting: r.id, instrument: k.instrument, locaties: S.locaties }).map((x) => [x.sessies[0].lkr, locNaam(x.sessies[0].loc)])).entries()].filter(([n]) => n);
           if (lk.length > 1) h += `<label class="veldlabel" for="lkr-${dom}">${t("leerkracht")}</label><div class="select"><select id="lkr-${dom}" data-dom="${dom}" class="lkrkeuze"><option value="">${t("geen_voorkeur")}</option>${lk.map(([n, l]) => `<option value="${esc(n)}" ${n === k.lkr ? "selected" : ""}>${esc(n)} · ${esc(l)}</option>`).join("")}</select>${ic("neer")}</div><p class="uitleg">${t("leerkracht_uitleg")}</p>`;
@@ -214,6 +236,9 @@
     if (a.classList.contains("volgende")) return ".volgende";
     return null;
   }
+  // Stapnummers: de extra stap bij een combinatie heet 2b, de rest telt gewoon door
+  const stapNr = (st, i) => st[i].nr || String(st.slice(0, i + 1).filter((x) => !x.nr).length);
+  const stapIndex = (id) => Math.max(0, stappen().findIndex((s) => s.id === id));
   function renderStappen() {
     const sleutel = focusSleutel();
     const st = stappen();
@@ -221,7 +246,7 @@
       const open = U.stap === i, klaar = s.klaar && U.bezocht.has(i);
       return `<section class="stap ${open ? "open" : ""} ${s.nodig ? "nodig" : ""}" data-i="${i}">
         <button type="button" class="stapkop" aria-expanded="${open}" aria-controls="stap-${s.id}">
-          <span class="nr ${klaar ? "klaar" : ""}">${klaar && !open ? ic("vink") + `<span class="sr">${t("klaar")}</span>` : i + 1}</span>
+          <span class="nr ${klaar ? "klaar" : ""}">${klaar && !open ? ic("vink") + `<span class="sr">${t("klaar")}</span>` : stapNr(st, i)}</span>
           <span class="stapteksten"><span class="staptitel">${esc(s.titel)}</span><span class="stapsam">${esc(s.sam)}</span></span>
           ${ic("neer", "pijl")}
         </button>
@@ -248,19 +273,27 @@
       const x = e.target, n = x.name || "";
       const dom = n.includes("-") ? n.slice(n.indexOf("-") + 1) : x.dataset.dom;
       if (n === "doelgroep") { S.doelgroep = x.value; S.beschikbaar = standaardBeschikbaar(S.doelgroep); S.d = {}; S.domeinen = S.domeinen.filter((d) => domeinenVoorDoelgroep().includes(d)); }
-      else if (n === "domein") S.domeinen = [...el.querySelectorAll('input[name="domein"]:checked')].map((y) => y.value);
+      else if (n === "domein") { S.domeinen = [x.value, ...(S.combi && S.domeinen[1] && S.domeinen[1] !== x.value ? [S.domeinen[1]] : [])]; }
+      else if (n === "combi") {
+        S.combi = x.checked;
+        if (!S.combi) S.domeinen = S.domeinen.slice(0, 1);
+        else { const rest = domeinenVoorDoelgroep().filter((d) => d !== S.domeinen[0]); if (rest.length === 1 && S.domeinen[0]) S.domeinen = [S.domeinen[0], rest[0]]; }
+      }
+      else if (n === "domein2") S.domeinen = [S.domeinen[0], x.value].filter(Boolean);
       else if (n.startsWith("graad-")) { S.d[dom] = { graad: x.value }; }
       else if (n.startsWith("lj-")) S.d[dom].lj = x.value;
       else if (n.startsWith("richting-")) { S.d[dom].richting = x.value; S.d[dom].instrument = ""; S.d[dom].lkr = ""; }
       else if (n.startsWith("instrument-")) { S.d[dom].instrument = x.value; S.d[dom].lkr = ""; }
       else if (n.startsWith("opt-")) S.d[dom].opt = [...el.querySelectorAll(`input[name="${n}"]:checked`)].map((y) => y.value);
       else if (x.classList.contains("lkrkeuze")) S.d[dom].lkr = x.value;
-      else if (n === "loc") { S.locaties = [...el.querySelectorAll('input[name="loc"]:checked')].map((y) => y.value); if (!S.locaties.includes(S.voorkeurLoc)) S.voorkeurLoc = ""; }
+      else if (n === "loc") { U.handLocs = true; S.locaties = [...el.querySelectorAll('input[name="loc"]:checked')].map((y) => y.value); if (!S.locaties.includes(S.voorkeurLoc)) S.voorkeurLoc = ""; }
       else if (x.id === "voorkeur") S.voorkeurLoc = x.value;
       else if (x.id === "marge") S.marge = +x.value;
-      else if (x.classList.contains("baan")) S.beschikbaar[x.dataset.dag].aan = x.checked;
+      else if (x.classList.contains("baan")) { U.handDagen = true; S.beschikbaar[x.dataset.dag].aan = x.checked; }
       else if (x.classList.contains("bvan")) { if (x.value) S.beschikbaar[x.dataset.dag].van = x.value; }
       else if (x.classList.contains("btot")) { if (x.value) S.beschikbaar[x.dataset.dag].tot = x.value; }
+      if (n === "doelgroep") { U.handDagen = false; }
+      if (["doelgroep", "domein", "combi", "domein2"].includes(n) || /^(graad|lj|richting|instrument|opt)-/.test(n)) pasStandaardToe();
       S.keuzes = {}; U.eigen = false; S.gekozen = 0;
       renderStappen(); renderHoofd(true);
     });
@@ -276,7 +309,8 @@
     }
     const gekozen = gekozenOpties();
     const p = gekozen.length ? RW.plan(J, planCtx(), gekozen) : null;
-    $("#subtitel").textContent = S.domeinen.map((d) => { const { k } = keuzeVan(d); return `${J.domeinen[d].naam} ${k.lj || ""}`; }).join(" · ");
+    // Bij een combinatie krijgt elk domein zijn kleur, met een legende in de ondertitel
+    $("#subtitel").innerHTML = S.domeinen.map((d) => { const { k } = keuzeVan(d); return `<span class="domlabel">${S.domeinen.length > 1 ? `<i class="legendestip k-${KLEUR[d] || "paars"}" aria-hidden="true"></i>` : ""}${esc(J.domeinen[d].naam)} ${esc(k.lj || "")}</span>`; }).join(" · ");
     tekenVoorstellen(gekozen);
     $("#hoofdacties").hidden = !gekozen.length;
     document.querySelector(".tip").hidden = !gekozen.length;
@@ -322,16 +356,17 @@
   }
 
   function legeStaat() {
-    let titel = t("leeg_titel"), tekst = t("leeg_tekst"), stap = 1;
-    if (!S.domeinen.length) { titel = t("leeg_domein_titel", "Wat wil je volgen?"); tekst = t("leeg_domein_tekst", "Kies muziek, woord, dans of een combinatie. Je rooster verschijnt hier meteen."); stap = 1; }
-    else if (ontbrekendInstrument().length) { titel = t("leeg_instrument_titel"); tekst = t("leeg_instrument_tekst"); stap = 3; }
-    else if (!S.locaties.length) { titel = t("leeg_locatie_titel"); tekst = t("leeg_locatie_tekst"); stap = 5; }
+    let titel = t("leeg_titel"), tekst = t("leeg_tekst"), stap = stapIndex("domein");
+    if (!S.domeinen.length) { titel = t("leeg_domein_titel", "Wat wil je volgen?"); tekst = t("leeg_domein_tekst", "Kies muziek, woord, dans of een combinatie. Je rooster verschijnt hier meteen."); stap = stapIndex("domein"); }
+    else if (S.combi && S.domeinen.length < 2) { titel = t("stap_domein2", "Wat wil je erbij volgen?"); tekst = t("leeg_domein2_tekst", "Kies het tweede domein van je combinatie."); stap = stapIndex("domein2"); }
+    else if (ontbrekendInstrument().length) { titel = t("leeg_instrument_titel"); tekst = t("leeg_instrument_tekst"); stap = stapIndex("wat"); }
+    else if (!S.locaties.length) { titel = t("leeg_locatie_titel"); tekst = t("leeg_locatie_tekst"); stap = stapIndex("waar"); }
     else if (klaarVoorPlanning() && !laatsteVoorstellen.length) {
       const leeg = onderdelen().filter((od) => !RW.opties(J, od.o, { ...od.ctx, locaties: null }).length);
-      if (leeg.length) { titel = t("geen_lessen_titel", "Nog geen lessen beschikbaar"); tekst = t("geen_lessen", "Voor dit leerjaar staan (nog) niet alle lessen open: ") + leeg.map((od) => od.o.label).join(", ") + ". " + t("vraag_secretariaat", "Neem contact op met het secretariaat."); stap = 2; }
-      else { titel = t("geen_voorstellen_titel"); tekst = t("geen_voorstellen"); stap = 4; }
+      if (leeg.length) { titel = t("geen_lessen_titel", "Nog geen lessen beschikbaar"); tekst = t("geen_lessen", "Voor dit leerjaar staan (nog) niet alle lessen open: ") + leeg.map((od) => od.o.label).join(", ") + ". " + t("vraag_secretariaat", "Neem contact op met het secretariaat."); stap = stapIndex("graad"); }
+      else { titel = t("geen_voorstellen_titel"); tekst = t("geen_voorstellen"); stap = stapIndex("wanneer"); }
     }
-    return `<div class="leeg"><div class="leegkaart">${ic("noot", "groot")}<h3>${esc(titel)}</h3><p>${esc(tekst)}</p><button type="button" class="naarstap" data-stap="${stap}">${t("naar_stap")} ${stap + 1} ${ic("rechts")}</button></div></div>`;
+    return `<div class="leeg"><div class="leegkaart">${ic("noot", "groot")}<h3>${esc(titel)}</h3><p>${esc(tekst)}</p><button type="button" class="naarstap" data-stap="${stap}">${t("naar_stap")} ${stapNr(stappen(), stap)} ${ic("rechts")}</button></div></div>`;
   }
 
   function lesKaart(it, stijl = "", klasse = "") {
@@ -427,12 +462,15 @@
       const pl = past ? RW.plan(J, planCtx(), [...anderen, x]) : null;
       return { x, ok: past && pl.ok, score: pl ? pl.score : 1e9, reden: !past ? t("buiten_beschikbaarheid") : (!pl.ok ? t("botst") : "") };
     }).sort((a, b) => (b.ok - a.ok) || (a.score - b.score));
+    // Volzette momenten blijven zichtbaar, grijs en niet klikbaar
+    const volzet = RW.opties(J, od.o, { ...od.ctx, ookVolzet: true }).filter((x) => x.bezetting === "rood" && x.id !== optieId && (!S.d[od.dom].lkr || od.o.soort !== "individueel" || x.sessies[0].lkr === S.d[od.dom].lkr));
     const MAX = 5;
     const knop = ({ x, ok, reden }, i) => `<button type="button" class="alt ${ok ? "" : "nee"}" data-ond="${esc(od.sleutel)}" data-id="${esc(x.id)}" ${i >= MAX ? "hidden" : ""}>
       <span>${x.sessies.map((s) => `<b>${t(s.dag + "_k")}</b> ${fmt(s.van)}–${fmt(s.tot)}`).join(" + ")}<small>${esc(locNaam(x.sessies[0].loc))} · ${esc(x.sessies[0].lkr)}</small>${bezetting(x.bezetting, true)}</span>
       ${ok ? ic("rechts") : `<em>${esc(reden)}</em>`}</button>`;
     const alt = `<div class="alts"><p class="alttitel">${ic("wissel")} ${t("ander_moment")}</p>` +
-      (lijstAlt.length ? lijstAlt.map(knop).join("") + (lijstAlt.length > MAX ? `<button type="button" class="meer">${t("toon_alle")} (${lijstAlt.length})</button>` : "") : `<p class="uitleg">${t("geen_alternatief")}</p>`) + `</div>`;
+      (lijstAlt.length ? lijstAlt.map(knop).join("") + (lijstAlt.length > MAX ? `<button type="button" class="meer">${t("toon_alle")} (${lijstAlt.length})</button>` : "") : (volzet.length ? "" : `<p class="uitleg">${t("geen_alternatief")}</p>`)) +
+      volzet.map((x) => `<div class="alt vol" aria-disabled="true"><span>${x.sessies.map((s) => `<b>${t(s.dag + "_k")}</b> ${fmt(s.van)}–${fmt(s.tot)}`).join(" + ")}<small>${esc(locNaam(x.sessies[0].loc))} · ${esc(x.sessies[0].lkr)}</small>${bezetting("rood", true)}</span></div>`).join("") + `</div>`;
     const pop = $("#pop");
     pop.innerHTML = `<div class="pophoofd"><h3 id="pop-titel" tabindex="-1">${esc(it.instrument || it.vak)}</h3><button type="button" class="sluit" aria-label="${t("sluiten")}">${ic("kruis")}</button></div>
       <ul class="popinfo">
@@ -506,8 +544,9 @@
     }
     if (voorbeeld) { const b = $("#voorbeeldbalk"); b.hidden = false; b.innerHTML = `${ic("info")} <span><b>Voorbeeld van ${esc(voorbeeld)}</b> · dit concept is nog niet publiek.</span>`; }
     const hadLink = laad();
-    if (hadLink) { U.stap = -1; [0, 1, 2, 3, 4, 5].forEach((i) => U.bezocht.add(i)); if (Object.keys(S.keuzes).length) U.eigen = true; }
+    if (hadLink) { U.stap = -1; stappen().forEach((_, i) => U.bezocht.add(i)); if (Object.keys(S.keuzes).length) U.eigen = true; }
     else if (domeinenVoorDoelgroep().length === 1) S.domeinen = domeinenVoorDoelgroep();
+    pasStandaardToe();
     bindStappen(); bindHoofd();
     $("#taalkeuze").addEventListener("click", (e) => { const b = e.target.closest("[data-taal]"); if (b) { taal = b.dataset.taal; renderAlles(); } });
     renderAlles();

@@ -353,3 +353,21 @@ button { cursor: pointer; }
 /* Exo 2 zit optisch iets lager dan het midden: iconen naast tekst 1px zakken, zodat ze in lijn staan */
 :is(button, a, label, .opslagstatus):not(.ikoon):not(.rond):not(.sluit) > .ic:not(.groot) { transform: translateY(1px); }
 .menuitem .menunaam > .ic { transform: translateY(1px); }
+
+/* Combinatie: aparte tegel onder de domeinen */
+.tegels.enkel { grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
+.tegels.enkel .tegel { grid-auto-flow: column; justify-content: center; align-items: center; padding: 12px 8px; }
+.tegels.enkel .tegel .ic { width: 22px; height: 22px; }
+
+/* Legende bij een combinatie */
+.domlabel { display: inline-flex; align-items: center; gap: 6px; }
+.legendestip { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legendestip.k-blauw { background: var(--blauw); box-shadow: inset 0 0 0 2px var(--blauw-d); } .legendestip.k-roze { background: var(--roze); box-shadow: inset 0 0 0 2px var(--roze-d); } .legendestip.k-paars { background: var(--paars); box-shadow: inset 0 0 0 2px var(--paars-d); }
+
+/* Volzet: zichtbaar, grijs, niet klikbaar */
+.pil.volzet, .tegel.volzet { opacity: .55; cursor: not-allowed; }
+.pil.volzet input, .tegel.volzet input { cursor: not-allowed; }
+.pil.volzet > span { display: inline-flex; align-items: center; gap: 8px; }
+.pil .volzettekst, .pil .volzettekst span { padding: 0; background: none !important; border-radius: 0; font-style: normal; font-size: .76rem; display: inline-flex; align-items: center; gap: 4px; }
+.alt.vol { background: #f2f2f2; color: #6b6b6b; border-style: dashed; cursor: not-allowed; }
+.alt.vol:hover { border-color: var(--lijn); }

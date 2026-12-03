@@ -182,7 +182,12 @@
       kiesJaar(e.target.value); render();
     };
   }
-  function kiesJaar(n) { B.jaar = n; B.terug = []; B.vooruit = []; B.vuil = false; try { localStorage.setItem("roosterwijzer-beheerjaar", n); } catch (e) {} }
+  function kiesJaar(n) {
+    B.jaar = n; B.terug = []; B.vooruit = []; B.vuil = false; try { localStorage.setItem("roosterwijzer-beheerjaar", n); } catch (e) {}
+    // Nieuwe standaarden (bv. een extra locatie) in concepten doorvoeren
+    const j = B.store.jaren[n];
+    if (j && j.status !== "gepubliceerd" && RW.bijwerken(j)) setTimeout(plan, 0);
+  }
 
   function tekenOpslag() {
     const el = $("#opslag"); if (!el) return;

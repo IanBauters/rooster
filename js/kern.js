@@ -37,7 +37,8 @@
 
   const LOCATIES = {
     kortrijk: { naam: "Kortrijk" }, aalbeke: { naam: "Aalbeke" }, bellegem: { naam: "Bellegem" }, marke: { naam: "Marke (VCS)" },
-    bissegem: { naam: "Bissegem" }, heule: { naam: "Heule" }, gullegem: { naam: "Gullegem (Poststraat)" }, avelgem: { naam: "Avelgem" }
+    bissegem: { naam: "Bissegem" }, heule: { naam: "Heule" }, gullegem: { naam: "Gullegem (Poststraat)" }, avelgem: { naam: "Avelgem" },
+    sintpaulus: { naam: "Sint-Paulus" }
   };
   const REISTIJD = {
     "kortrijk-heule": 10, "kortrijk-bissegem": 10, "kortrijk-marke": 10, "kortrijk-aalbeke": 15, "kortrijk-bellegem": 15,
@@ -48,6 +49,7 @@
 
   // Standaard leerplan: vertrekpunt, volledig aan te passen in de beheerpagina (Leerplan).
   const o = (id, label, soort, vakken, extra = {}) => ({ id, label, soort, vakken, duur: 60, optioneel: false, ...extra });
+  const JPR_VOLWASSENEN = () => ({ id: "jpr", naam: "Jazz-Pop-Rock", onderdelen: [o("mcv", "MCV JPR", "groep", ["MCV JPR"], { duur: 120 }), o("instrument", "Instrument / zang JPR", "individueel", [])] });
   function standaardLeerplan() {
     return { graden: [
       // Muziek
@@ -81,15 +83,28 @@
         richtingen: [{ id: "algemeen", naam: "Woord", onderdelen: [o("dramastudio", "Dramastudio", "groep", ["Dramastudio"])] }] },
       // Volwassenen
       { id: "vm2", doelgroep: "volwassenen", domein: "muziek", graad: 2, naam: "Muziek volwassenen", leerjaren: ["2.1", "2.2", "2.3"], info: "Lessen 's avonds of op zaterdag.",
-        richtingen: [{ id: "klassiek", naam: "Klassiek", onderdelen: [o("mcv", "MCV", "groep", ["MCV Klassiek"], { duur: 120 }), o("instrument", "Instrument", "individueel", [])] }] },
+        richtingen: [{ id: "klassiek", naam: "Klassiek", onderdelen: [o("mcv", "MCV", "groep", ["MCV Klassiek"], { duur: 120 }), o("instrument", "Instrument", "individueel", [])] }, JPR_VOLWASSENEN()] },
       { id: "vw2", doelgroep: "volwassenen", domein: "woord", graad: 2, naam: "Woord volwassenen", leerjaren: ["2.1", "2.2", "2.3"], info: "",
         richtingen: [{ id: "algemeen", naam: "Woord", onderdelen: [o("woord", "Woord", "groep", ["Woord volwassenen"])] }] }
     ] };
   }
 
+  // Bestaande schooljaren bijwerken met nieuwe standaarden. Elke stap gebeurt één keer per jaar
+  // (bijgehouden in j.bijgewerkt), zodat wat je daarna zelf weghaalt ook weg blijft.
+  const BIJWERKEN = {
+    "locatie-sint-paulus": (j) => { if (!Object.values(j.locaties).some((l) => /sint.?paulus/i.test(l.naam))) j.locaties.sintpaulus = { naam: "Sint-Paulus" }; },
+    "jpr-volwassenen": (j) => { for (const g of j.leerplan.graden) if (g.doelgroep === "volwassenen" && g.domein === "muziek" && g.graad === 2 && !g.richtingen.some((r) => r.id === "jpr")) g.richtingen.push(JPR_VOLWASSENEN()); }
+  };
+  function bijwerken(j) {
+    if (!j || !j.locaties || !j.leerplan) return false;
+    const gedaan = j.bijgewerkt || []; let veranderd = false;
+    for (const [k, f] of Object.entries(BIJWERKEN)) if (!gedaan.includes(k)) { f(j); gedaan.push(k); veranderd = true; }
+    j.bijgewerkt = gedaan;
+    return veranderd;
+  }
   function nieuwJaar(naam) {
     return { naam, status: "concept", domeinen: JSON.parse(JSON.stringify(DOMEINEN)), locaties: JSON.parse(JSON.stringify(LOCATIES)),
-      standaardReistijd: 20, reistijd: { ...REISTIJD }, leerplan: standaardLeerplan(), leerkrachten: [], lessen: [] };
+      standaardReistijd: 20, reistijd: { ...REISTIJD }, leerplan: standaardLeerplan(), leerkrachten: [], lessen: [], bijgewerkt: Object.keys(BIJWERKEN) };
   }
 
   function nieuweLes(extra = {}) {
@@ -126,13 +141,15 @@
 
   // Werkt een leerkracht op deze locatie? Vestigingen komen uit DKO3 (bv. "Bellegem bis", "Vrije Centrumschool Marke")
   // en worden op naam vergeleken met de locaties ("Bellegem", "Marke (VCS)"). Zonder vestigingen: alles kan.
-  const woorden = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\(.*?\)/g, " ").split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+  const ALGEMEEN = new Set(["vrije", "school", "basisschool", "centrumschool", "college", "instituut", "campus"]);
+  const woorden = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\(.*?\)/g, " ").replace(/sint[\s-]+/g, "sint").split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !ALGEMEEN.has(w));
   function werktOp(J, lkr, locId) {
     const v = (lkr && lkr.vestigingen) || [];
     if (!v.length || !locId) return true;
     const sleutelsVan = (id) => new Set([...woorden(J.locaties[id] ? J.locaties[id].naam : ""), ...woorden(id)]);
     const hier = sleutelsVan(locId), alle = Object.keys(J.locaties).map(sleutelsVan);
-    const past = (x, s) => woorden(x).some((w) => s.has(w));
+    // "sintpaulusschool" hoort bij "sintpaulus": een woord mag met de locatienaam beginnen
+    const past = (x, s) => woorden(x).some((w) => [...s].some((k) => w === k || (k.length >= 5 && w.startsWith(k))));
     // Een vestiging die bij geen enkele locatie hoort (bv. een schoolnaam): dan kunnen we het niet uitsluiten
     return v.some((x) => past(x, hier) || !alle.some((s) => past(x, s)));
   }
@@ -176,6 +193,14 @@
   };
 
   // Alle mogelijke keuzes voor één onderdeel
+  // Welke groepslessen horen samen? Dezelfde reeks, of anders: hetzelfde vak, dezelfde groep (A, B ...) en dezelfde locatie.
+  // Zo is MCV groep A op maandag én donderdag vanzelf één keuze; Reeks is enkel nodig voor uitzonderingen.
+  function reeksSleutel(l) {
+    const basis = [l.domein, doelgroepVan(l), l.vak].join("|");
+    if (l.reeks) return "r:" + basis + "|" + l.reeks;
+    if (l.groep) return "g:" + basis + "|" + l.groep + "|" + l.loc;
+    return "l:" + l.id;
+  }
   function opties(J, onderdeel, ctx) {
     const uit = [];
     const lessen = J.lessen.filter((l) => lesPast(l, onderdeel, ctx) && DAGEN.includes(l.dag) && !isNaN(toMin(l.van)) && !isNaN(toMin(l.tot)));
@@ -188,14 +213,14 @@
     if (onderdeel.soort === "groep") {
       const reeksen = new Map();
       for (const l of kandidaten) {
-        const k = l.reeks ? "r:" + l.reeks : "l:" + l.id;
+        const k = reeksSleutel(l);
         if (!reeksen.has(k)) reeksen.set(k, []);
         reeksen.get(k).push(l);
       }
       // Een reeks telt enkel als al haar lesmomenten mee mogen (bv. niet volzet)
       for (const [k, ls] of reeksen) {
-        if (k.startsWith("r:")) {
-          const alle = J.lessen.filter((x) => x.reeks === ls[0].reeks && x.domein === ls[0].domein);
+        if (!k.startsWith("l:")) {
+          const alle = J.lessen.filter((x) => x.soort === "groep" && reeksSleutel(x) === k && (x.leerjaren || []).includes(ctx.lj));
           if (alle.some((x) => x.bezetting === "rood" && !ctx.ookVolzet)) continue;
           if (alle.some((x) => ctx.locaties && !ctx.locaties.includes(x.loc))) continue;
         }
@@ -375,6 +400,6 @@
   // Publieke versie: zonder interne notities
   function publiek(J) { const k = JSON.parse(JSON.stringify(J)); delete k._backupOp; delete k.leerkrachten; delete k.vakken; k.lessen.forEach((l) => delete l.notitie); return k; }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, werktOp, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
-  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, werktOp, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  if (typeof module !== "undefined" && module.exports) module.exports = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, werktOp, reeksSleutel, bijwerken, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
+  else root.RW = { DAGEN, DAGNAAM, DOMEINEN, BEZETTING, toMin, fmt, uid, standaardLeerplan, nieuwJaar, nieuweLes, reis, vasteReis, REIS_MOMENTEN, locNaam, gradenVoor, doelgroepVan, isJpr, werktOp, reeksSleutel, bijwerken, lesPast, instrumentenVoor, opties, pastAlleen, plan, voorstellen, pakketten, ergste, publiek, controleerJaar };
 })(typeof window !== "undefined" ? window : globalThis);

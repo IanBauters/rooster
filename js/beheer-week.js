@@ -354,7 +354,7 @@
           <div>${tekst("groep", "Groep", l.groep, 'placeholder="bv. A"')}</div>
           <div>${tekst("reeks", "Reeks", l.reeks, 'aria-describedby="p-reeks-uitleg"')}</div>
         </div>
-        <p class="uitleg" id="p-reeks-uitleg">Lessen met dezelfde reeks horen samen (bv. MCV op dinsdag én donderdag): een leerling kiest ze samen.</p>
+        <p class="uitleg" id="p-reeks-uitleg"><b>Groep</b> is de letter die leerlingen zien (A, B …). Lessen met hetzelfde vak, dezelfde groep en locatie horen vanzelf samen: MCV groep A op maandag én donderdag kiest een leerling samen. <b>Reeks</b> heb je enkel nodig als lessen samen horen zonder dezelfde groepsletter.</p>
         <div class="veldrij">
           <div><label for="p-dag">Dag</label>${sel("dag", RW.DAGEN.map((d) => [d, RW.DAGNAAM[d]]), l.dag)}</div>
           <div>${tekst("van", "Van", l.van, 'inputmode="numeric" placeholder="16:00" maxlength="5" class="tijdveld"')}</div>

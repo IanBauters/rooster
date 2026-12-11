@@ -32,6 +32,8 @@
         case "doelgroep": return `<select data-id="${l.id}" data-v="doelgroep" data-f="${id}" aria-label="${esc(lab)}">${opt([["jongeren", "Jongeren"], ["volwassenen", "Volwassenen"]], RW.doelgroepVan(l))}</select>`;
         case "dag": return sel(RW.DAGEN.map((d) => [d, RW.DAGNAAM[d].slice(0, 2)]));
         case "loc": return sel(Object.entries(j.locaties).map(([x, d]) => [x, d.naam]));
+        // Leerkracht: keuzelijst die pas bij openen gevuld wordt (anders honderden opties per rij)
+        case "lkr": return `<select class="lkrkeuze" data-id="${l.id}" data-v="lkr" data-f="${id}" aria-label="${esc(lab)}"><option value="${esc(l.lkr || "")}" selected>${esc(l.lkr || "— geen —")}</option></select>`;
         case "bezetting": return `<span class="celbez">${bezettingHtml(l.bezetting, false)}${sel(Object.entries(RW.BEZETTING).map(([x, d]) => [x, d.naam]))}</span>`;
         case "leerjaren": return `<input data-id="${l.id}" data-v="leerjaren" data-f="${id}" aria-label="${esc(lab)}" value="${esc((l.leerjaren || []).join(", "))}">`;
         case "instrument": return l.soort === "individueel" ? `<input data-id="${l.id}" data-v="instrument" data-f="${id}" aria-label="${esc(lab)}" value="${esc(l.instrument)}">` : `<span class="zacht">–</span>`;
@@ -67,6 +69,25 @@
       wijzig(`${v.dataset.v} van ${l.vak || "les"}`, (jj) => { const x = jj.lessen.find((y) => y.id === l.id); x[v.dataset.v] = w; if (naarJpr) x.richting = "jpr"; });
       if (naarJpr) toast("Richting op Jazz-Pop-Rock gezet (de naam eindigt op JPR).");
     }));
+    // Leerkrachtenlijst: eerst wie dit vak geeft op deze locatie, daarna de rest
+    const vulLkr = (sel) => {
+      if (sel.dataset.gevuld) return;
+      const l = j.lessen.find((x) => x.id === sel.dataset.id); if (!l) return;
+      const wat = String(l.soort === "individueel" ? l.instrument : l.vak).toLowerCase();
+      const kaart = new Map(j.lessen.filter((x) => x.lkr).map((x) => [x.lkr, null]));
+      for (const t of j.leerkrachten || []) kaart.set(t.naam, t);
+      const alle = [...kaart.entries()]
+        .filter(([n, t]) => n && (!t || RW.werktOp(j, t, l.loc))).sort((a, b) => a[0].localeCompare(b[0]));
+      const past = alle.filter(([, t]) => t && (t.vakken || []).some((v) => v.toLowerCase() === wat) && (!(t.domeinen || []).length || t.domeinen.includes(l.domein))).map(([n]) => n);
+      const rest = alle.map(([n]) => n).filter((n) => !past.includes(n));
+      const o = (n) => `<option value="${esc(n)}" ${n === (l.lkr || "") ? "selected" : ""}>${esc(n)}</option>`;
+      const titel = `Geeft ${l.soort === "individueel" ? l.instrument || "dit instrument" : l.vak || "dit vak"} in ${RW.locNaam(j, l.loc)}`;
+      sel.innerHTML = `<option value="" ${!l.lkr ? "selected" : ""}>— geen —</option>` + (l.lkr && !alle.some(([n]) => n === l.lkr) ? o(l.lkr) : "") +
+        (past.length ? `<optgroup label="${esc(titel)}">${past.map(o).join("")}</optgroup>` : "") +
+        (rest.length ? `<optgroup label="${past.length ? "Andere leerkrachten" : "Leerkrachten"}">${rest.map(o).join("")}</optgroup>` : "");
+      sel.dataset.gevuld = "1";
+    };
+    $$(".lkrkeuze", el).forEach((sel) => { sel.addEventListener("mousedown", () => vulLkr(sel)); sel.addEventListener("focus", () => vulLkr(sel)); sel.addEventListener("keydown", () => vulLkr(sel)); });
     $$("[data-open]", el).forEach((b) => (b.onclick = () => BH.openPaneel(b.dataset.open, b)));
     $$("[data-kopie]", el).forEach((b) => (b.onclick = () => { const l = j.lessen.find((x) => x.id === b.dataset.kopie); const k = { ...JSON.parse(JSON.stringify(l)), id: RW.uid() }; wijzig("les gedupliceerd", (jj) => jj.lessen.push(k)); toast("Kopie gemaakt."); }));
     $$("[data-weg]", el).forEach((b) => (b.onclick = () => { const l = j.lessen.find((x) => x.id === b.dataset.weg); wijzig(`${l.vak || "les"} verwijderd`, (jj) => { jj.lessen = jj.lessen.filter((x) => x.id !== l.id); }); toast("Les verwijderd. Ongedaan maken kan."); $("#t-nieuw").focus(); }));

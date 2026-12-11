@@ -51,7 +51,7 @@
   const B = {
     modus: "lokaal", magicLink: false, ik: null, store: null, jaar: null,
     weergave: "overzicht", terug: [], vooruit: [], vuil: false, bewaarTimer: null, laatstBewaard: null, fout: null,
-    filters: { domeinen: [], doelgroepen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" },
+    filters: { domeinen: [], doelgroepen: [], richtingen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" },
     gebruikers: [], backups: [], laatsteBackup: null
   };
   const J = () => B.store && B.store.jaren[B.jaar];

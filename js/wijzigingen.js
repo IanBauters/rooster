@@ -1,5 +1,6 @@
 /* Wat er veranderde, nieuwste eerst. Wordt bij elke nieuwe versie bijgewerkt. */
-window.RW_WIJZIGINGEN = [{"t":"2026-12-03T10:36:00+01:00","s":"Combinatie van alle drie de domeinen (stap 2c); een eigen reeks mag vakken samenbrengen; domeinkleuren zoals in de lesroosters (muziek blauw, dans groen, woord geel)"},
+window.RW_WIJZIGINGEN = [{"t":"2026-12-11T14:11:50+01:00","s":"Filter op richting (Klassiek, Jazz-Pop-Rock, … en 'voor alle richtingen') in Weekrooster en Lessen"},
+{"t":"2026-12-03T10:36:00+01:00","s":"Combinatie van alle drie de domeinen (stap 2c); een eigen reeks mag vakken samenbrengen; domeinkleuren zoals in de lesroosters (muziek blauw, dans groen, woord geel)"},
 {"t":"2026-12-03T10:19:06+01:00","s":"Groep koppelt lessen vanzelf (MCV groep A op ma én do); locatie Sint-Paulus; JPR voor volwassenen; publieke site: dagen en locaties standaard enkel waar er les is, volzet blijft zichtbaar maar niet kiesbaar, Combinatie met stap 2b en kleur per domein"},
 {"t":"2026-12-03T09:36:22+01:00","s":"Overzicht: één lesblok voor meerdere instrumenten of voor jongeren én volwassenen telt niet meer als dubbele boeking; een groepsles binnen een lesblok is 'na te kijken'"},
 {"t":"2026-11-30T15:31:05+01:00","s":"Voorstellen: kies je zelf iets dat overeenkomt met een voorstel, dan wordt dat voorstel aangeduid in plaats van een extra kaart 'Eigen keuze'"},

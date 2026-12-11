@@ -23,8 +23,17 @@
   const graadVan = (lj) => String(lj).split(".")[0];
 
   // ---------- filters ----------
+  // Richting van een les: zoals ingesteld, anders "(JPR)" in de naam = Jazz-Pop-Rock, en een individuele muziekles zonder (JPR) = klassiek.
+  // "_" betekent: geldt voor alle richtingen (bv. MCV voor klassiek én JPR).
+  function richtingVan(l) {
+    if (l.richting) return l.richting;
+    if (RW.isJpr(l.soort === "individueel" ? l.instrument : l.vak) || RW.isJpr(l.vak)) return "jpr";
+    if (l.domein === "muziek" && l.soort === "individueel" && l.instrument) return "klassiek";
+    return "_";
+  }
   function filterLes(l, f = B.filters) {
     if (f.domeinen.length && !f.domeinen.includes(l.domein)) return false;
+    if ((f.richtingen || []).length && !f.richtingen.includes(richtingVan(l))) return false;
     if ((f.doelgroepen || []).length && !f.doelgroepen.includes(RW.doelgroepVan(l))) return false;
     if (f.leerjaren.length && !(l.leerjaren || []).some((x) => f.leerjaren.includes(x))) return false;
     if (f.locaties.length && !f.locaties.includes(l.loc)) return false;
@@ -37,12 +46,17 @@
     }
     return true;
   }
-  const actieveFilters = (f = B.filters) => f.domeinen.length + (f.doelgroepen || []).length + f.leerjaren.length + f.locaties.length + (!f.groep || !f.individueel ? 1 : 0) + (f.lkr ? 1 : 0) + (f.zoek ? 1 : 0);
+  const actieveFilters = (f = B.filters) => f.domeinen.length + (f.richtingen || []).length + (f.doelgroepen || []).length + f.leerjaren.length + f.locaties.length + (!f.groep || !f.individueel ? 1 : 0) + (f.lkr ? 1 : 0) + (f.zoek ? 1 : 0);
 
   function filterHtml(j) {
     const f = B.filters;
     const chip = (soort, waarde, tekst, aan) => `<button type="button" class="chip ${aan ? "aan" : ""}" aria-pressed="${aan}" data-filter="${soort}" data-waarde="${esc(waarde)}" data-f="f-${soort}-${esc(waarde)}">${tekst}</button>`;
-    f.doelgroepen = f.doelgroepen || [];
+    f.doelgroepen = f.doelgroepen || []; f.richtingen = f.richtingen || [];
+    // Richtingen uit het leerplan (Klassiek en Jazz-Pop-Rock eerst), voor de gekozen domeinen
+    const rMap = new Map();
+    for (const g of j.leerplan.graden) if (!f.domeinen.length || f.domeinen.includes(g.domein)) for (const r of g.richtingen) if (r.id !== "algemeen" && !rMap.has(r.id)) rMap.set(r.id, r.naam);
+    const volgorde = (x) => (x === "klassiek" ? 0 : x === "jpr" ? 1 : 2);
+    const richtingen = [...rMap.entries()].sort((a, b) => volgorde(a[0]) - volgorde(b[0]) || a[1].localeCompare(b[1]));
     const ljn = alleLeerjaren(j, f.domeinen, f.doelgroepen);
     const graden = [...new Set(ljn.map(graadVan))];
     const lkrs = [...new Set([...(j.leerkrachten || []).map((x) => x.naam), ...j.lessen.map((l) => l.lkr)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -57,6 +71,7 @@
       }).join("") || '<span class="uitleg">Nog geen leerjaren in het leerplan.</span>'}</div></div>
       <div class="filterrij"><span class="filterkop" id="fk-loc">Locatie</span><div class="chips" role="group" aria-labelledby="fk-loc">${Object.entries(j.locaties).map(([id, l]) => chip("locatie", id, esc(l.naam), f.locaties.includes(id))).join("")}</div></div>
       <div class="filterrij"><span class="filterkop" id="fk-soort">Soort les</span><div class="chips" role="group" aria-labelledby="fk-soort">${chip("groep", "1", "Groepslessen", f.groep)}${chip("individueel", "1", "Individuele lessen", f.individueel)}</div></div>
+      ${richtingen.length ? `<div class="filterrij"><span class="filterkop" id="fk-richting">Richting</span><div class="chips" role="group" aria-labelledby="fk-richting">${richtingen.map(([id, naam]) => chip("richting", id, esc(naam), f.richtingen.includes(id))).join("")}${chip("richting", "_", "Voor alle richtingen", f.richtingen.includes("_"))}</div></div>` : ""}
       <div class="filterrij"><label class="filterkop" for="f-lkr">Leerkracht</label>
         <span class="select licht"><select id="f-lkr" data-f="f-lkr"><option value="">Alle leerkrachten</option>${lkrs.map((x) => `<option ${x === f.lkr ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>${ic("pijl", "draai")}</span>
         <span class="filtergroep"><label class="filterkop" for="f-zoek">Zoeken</label><input id="f-zoek" class="zoekveld" type="search" value="${esc(f.zoek)}" placeholder="vak, groep, instrument…" data-f="f-zoek"></span>
@@ -72,6 +87,7 @@
       switch (b.dataset.filter) {
         case "domein": wissel(f.domeinen, w); break;
         case "doelgroep": f.doelgroepen = f.doelgroepen || []; wissel(f.doelgroepen, w); break;
+        case "richting": f.richtingen = f.richtingen || []; wissel(f.richtingen, w); break;
         case "locatie": wissel(f.locaties, w); break;
         case "leerjaar": wissel(f.leerjaren, w); break;
         case "graad": {
@@ -89,11 +105,12 @@
     const lk = $("#f-lkr", el); if (lk) lk.onchange = () => { f.lkr = lk.value; BH.render(); };
     const z = $("#f-zoek", el);
     if (z) { let t; z.oninput = () => { clearTimeout(t); t = setTimeout(() => { f.zoek = z.value.trim(); BH.render(); }, 250); }; }
-    const w = $("#f-wis", el); if (w) w.onclick = () => { Object.assign(f, { domeinen: [], doelgroepen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" }); BH.render(); };
+    const w = $("#f-wis", el); if (w) w.onclick = () => { Object.assign(f, { domeinen: [], doelgroepen: [], richtingen: [], leerjaren: [], locaties: [], groep: true, individueel: true, lkr: "", zoek: "" }); BH.render(); };
   }
   function filterSamenvatting(j) {
     const f = B.filters, d = [];
     if (f.domeinen.length) d.push(f.domeinen.map((x) => j.domeinen[x]?.naam).join(", "));
+    if ((f.richtingen || []).length) d.push(f.richtingen.map((x) => x === "_" ? "voor alle richtingen" : (j.leerplan.graden.flatMap((g) => g.richtingen).find((r) => r.id === x) || { naam: x }).naam).join(", "));
     if ((f.doelgroepen || []).length === 1) d.push(f.doelgroepen[0] === "volwassenen" ? "volwassenen" : "kinderen en jongeren");
     if (f.leerjaren.length) d.push("leerjaar " + f.leerjaren.join(", "));
     if (f.locaties.length) d.push(f.locaties.map((x) => RW.locNaam(j, x)).join(", "));

@@ -111,7 +111,7 @@
     $$("[data-prob]", el).forEach((b) => (b.onclick = () => {
       const [g, i] = b.dataset.prob.split("|"), x = zicht.filter((y) => y.groep === g)[+i];
       if (x.lessen && x.lessen.length === 1) BH.openPaneel(x.lessen[0], b);
-      else if (x.lessen && x.lessen.length) { const ls = j.lessen.filter((l) => x.lessen.includes(l.id)); B.filters = { ...B.filters, domeinen: [...new Set(ls.map((l) => l.domein))], doelgroepen: [], leerjaren: [], locaties: [], lkr: "", zoek: "", groep: true, individueel: true }; B.weergave = "weekrooster"; BH.render(); BH.openPaneel(x.lessen[0], null); }
+      else if (x.lessen && x.lessen.length) { const ls = j.lessen.filter((l) => x.lessen.includes(l.id)); B.filters = { ...B.filters, domeinen: [...new Set(ls.map((l) => l.domein))], doelgroepen: [], richtingen: [], leerjaren: [], locaties: [], lkr: "", zoek: "", groep: true, individueel: true }; B.weergave = "weekrooster"; BH.render(); BH.openPaneel(x.lessen[0], null); }
       else if (x.graad) { const g2 = j.leerplan.graden.find((y) => y.id === x.graad); B.lpDomein = g2.domein; B.lpDoel = g2.doelgroep; B.weergave = "leerplan"; BH.render(); }
     }));
     const vb = $("#ov-voorbeeld"); if (vb) vb.onclick = () => voorbeeld(j);

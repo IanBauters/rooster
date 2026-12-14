@@ -1,5 +1,6 @@
 /* Wat er veranderde, nieuwste eerst. Wordt bij elke nieuwe versie bijgewerkt. */
-window.RW_WIJZIGINGEN = [{"t":"2026-12-11T15:01:44+01:00","s":"Lessen: leerkracht kies je uit een keuzelijst, met eerst wie dat vak op die locatie geeft"},
+window.RW_WIJZIGINGEN = [{"t":"2026-12-14T12:50:46+01:00","s":"Locatie Theoria toegevoegd"},
+{"t":"2026-12-11T15:01:46+01:00","s":"Lessen: leerkracht kies je uit een keuzelijst, met eerst wie dat vak op die locatie geeft"},
 {"t":"2026-12-11T14:11:51+01:00","s":"Filter op richting (Klassiek, Jazz-Pop-Rock, … en 'voor alle richtingen') in Weekrooster en Lessen"},
 {"t":"2026-12-03T10:36:00+01:00","s":"Combinatie van alle drie de domeinen (stap 2c); een eigen reeks mag vakken samenbrengen; domeinkleuren zoals in de lesroosters (muziek blauw, dans groen, woord geel)"},
 {"t":"2026-12-03T10:19:06+01:00","s":"Groep koppelt lessen vanzelf (MCV groep A op ma én do); locatie Sint-Paulus; JPR voor volwassenen; publieke site: dagen en locaties standaard enkel waar er les is, volzet blijft zichtbaar maar niet kiesbaar, Combinatie met stap 2b en kleur per domein"},

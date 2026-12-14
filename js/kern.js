@@ -38,7 +38,7 @@
   const LOCATIES = {
     kortrijk: { naam: "Kortrijk" }, aalbeke: { naam: "Aalbeke" }, bellegem: { naam: "Bellegem" }, marke: { naam: "Marke (VCS)" },
     bissegem: { naam: "Bissegem" }, heule: { naam: "Heule" }, gullegem: { naam: "Gullegem (Poststraat)" }, avelgem: { naam: "Avelgem" },
-    sintpaulus: { naam: "Sint-Paulus" }
+    sintpaulus: { naam: "Sint-Paulus" }, theoria: { naam: "Theoria" }
   };
   const REISTIJD = {
     "kortrijk-heule": 10, "kortrijk-bissegem": 10, "kortrijk-marke": 10, "kortrijk-aalbeke": 15, "kortrijk-bellegem": 15,
@@ -93,6 +93,7 @@
   // (bijgehouden in j.bijgewerkt), zodat wat je daarna zelf weghaalt ook weg blijft.
   const BIJWERKEN = {
     "locatie-sint-paulus": (j) => { if (!Object.values(j.locaties).some((l) => /sint.?paulus/i.test(l.naam))) j.locaties.sintpaulus = { naam: "Sint-Paulus" }; },
+    "locatie-theoria": (j) => { if (!Object.values(j.locaties).some((l) => /theoria/i.test(l.naam))) j.locaties.theoria = { naam: "Theoria" }; },
     "jpr-volwassenen": (j) => { for (const g of j.leerplan.graden) if (g.doelgroep === "volwassenen" && g.domein === "muziek" && g.graad === 2 && !g.richtingen.some((r) => r.id === "jpr")) g.richtingen.push(JPR_VOLWASSENEN()); }
   };
   function bijwerken(j) {
